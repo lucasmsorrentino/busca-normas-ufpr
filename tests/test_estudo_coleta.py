@@ -78,7 +78,10 @@ class Relogio:
 
 
 class Soc:
-    """O site de mentira. `respostas` troca o que sai de um endereço: bytes, ou a exceção que ele levanta."""
+    """O site de mentira. `respostas` troca o que sai de um endereço: bytes, ou a exceção que ele levanta.
+
+    Uma lista dá uma resposta a cada pedido, na ordem.
+    """
 
     def __init__(self, respostas=None, relogio=None, demora=0.0):
         self.respostas = {PAGINA_1: pagina(1), PAGINA_2: pagina(2),
@@ -93,6 +96,8 @@ class Soc:
             self.relogio.dormir(self.demora)
         self.pedidos.append((url, inicio, self.relogio.segundos if self.relogio else 0.0))
         resposta = self.respostas[url]
+        if isinstance(resposta, list):
+            resposta = resposta.pop(0)
         if isinstance(resposta, BaseException):
             raise resposta
         return resposta
@@ -147,6 +152,7 @@ def test_coleta_json_conta_o_que_foi_feito(tmp_path):
         "sha256_dos_pdfs": {url: hashlib.sha256(pdf(url)).hexdigest()
                             for url in (CEPE_30, COPLAD_28, CONCUR_27, CEPE_26)},
         "falhas": [{"url": DE_FORA, "motivo": "fora de https://soc.ufpr.br/: não foi pedido"}],
+        "pdfs_sem_fim": [],
         "user_agent": coleta.USER_AGENT,
     }
 
@@ -573,3 +579,100 @@ def test_redirecionamento_para_fora_da_soc_nao_e_seguido(destino):
     with pytest.raises(HTTPError, match="redirecionamento para fora"):
         coleta.baixar(CEPE_30, transporte=transporte, dormir=Relogio().dormir)
     assert [url for _, url, _, _ in transporte.pedidos] == [CEPE_30]
+
+
+# -- o PDF cortado ----------------------------------------------------------------------------------------------------
+CORTADO = b"%PDF-1.7\n1 0 obj\n<< /Length 900 >>\nstream\nmetade"
+OUTRO_CORTADO = b"%PDF-1.7\n1 0 obj\n<< /Length 900 >>\nstream\nmetade e mais um pouco"
+INTEIRO = b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n"
+TODOS_DA_SOC = [PAGINA_1, PAGINA_2, CEPE_30, COPLAD_28, CONCUR_27, CEPE_26]
+
+
+@pytest.mark.parametrize("conteudo", [
+    INTEIRO,
+    b"%PDF-1.7\n%%EOF",
+    b"%PDF-1.7\n%%EOF\r\n",
+    b"%PDF-1.7\n%%EOF" + b" \t\r\n\f\x00" * 500,
+    b"%PDF-1.7\n%%EOF" + b"\x00" * 3000,
+    b"%%EOF" + b"x" * 1019,  # a marca é o começo dos últimos 1.024 bytes
+], ids=["quebra no fim", "sem quebra", "CRLF", "brancos e NUL", "muitos NUL", "no limite"])
+def test_o_pdf_com_a_marca_nos_ultimos_1024_bytes_e_inteiro(conteudo):
+    assert coleta.tem_marca_do_fim(conteudo) is True
+
+
+@pytest.mark.parametrize("conteudo", [
+    CORTADO,
+    b"",
+    b"%PDF-1.7\n%%EO",
+    b"%%EOF" + b"x" * 1020,  # um byte além do limite
+    b"%PDF-1.7\n%%EOF\n" + b"5 0 obj\n" * 200,  # a marca de uma versão anterior do arquivo, longe do fim
+], ids=["cortado", "vazio", "marca pela metade", "além do limite", "marca só no começo"])
+def test_o_pdf_sem_a_marca_nos_ultimos_1024_bytes_nao_e_inteiro(conteudo):
+    assert coleta.tem_marca_do_fim(conteudo) is False
+
+
+def test_o_pdf_cortado_e_pedido_de_novo_e_o_inteiro_e_o_que_fica(tmp_path):
+    relogio = Relogio()
+    soc = Soc({COPLAD_28: [CORTADO, INTEIRO]}, relogio=relogio)
+    dados = coletar(tmp_path, soc, relogio=relogio)
+    assert soc.enderecos == [PAGINA_1, PAGINA_2, CEPE_30, COPLAD_28, COPLAD_28, CONCUR_27, CEPE_26]
+    intervalos = [seguinte[1] - anterior[2] for anterior, seguinte in zip(soc.pedidos, soc.pedidos[1:])]
+    assert min(intervalos) >= 1.0 - 1e-9
+    assert pdfs(tmp_path)[nome_do_pdf(COPLAD_28)] == INTEIRO
+    assert dados["sha256_dos_pdfs"][COPLAD_28] == hashlib.sha256(INTEIRO).hexdigest()
+    assert dados["pdfs_sem_fim"] == []
+
+
+def test_o_pdf_cortado_duas_vezes_fica_como_veio_na_primeira_e_entra_em_pdfs_sem_fim(tmp_path):
+    soc = Soc({COPLAD_28: [CORTADO, OUTRO_CORTADO, INTEIRO]})  # o inteiro só viria num terceiro pedido
+    dados = coletar(tmp_path, soc)
+    assert soc.enderecos == [PAGINA_1, PAGINA_2, CEPE_30, COPLAD_28, COPLAD_28, CONCUR_27, CEPE_26]
+    assert pdfs(tmp_path)[nome_do_pdf(COPLAD_28)] == CORTADO
+    assert dados["sha256_dos_pdfs"][COPLAD_28] == hashlib.sha256(CORTADO).hexdigest()
+    assert dados["pdfs_sem_fim"] == [COPLAD_28] == resumo(tmp_path)["pdfs_sem_fim"]
+    assert dados["pdfs_baixados"] == 4
+
+
+@pytest.mark.parametrize("segunda", [
+    TimeoutError("timed out"),
+    URLError("caiu"),
+    HTTPError(COPLAD_28, 404, "Not Found", Message(), None),
+    IncompleteRead(b"%PDF-"),
+    b"<!doctype html><title>manutencao</title>\n%%EOF\n",
+], ids=["tempo", "conexão", "404", "leitura curta", "não é PDF"])
+def test_o_segundo_pedido_que_falha_mantem_o_primeiro_e_nao_entra_nas_falhas(tmp_path, segunda):
+    dados = coletar(tmp_path, Soc({COPLAD_28: [CORTADO, segunda]}))
+    assert pdfs(tmp_path)[nome_do_pdf(COPLAD_28)] == CORTADO
+    assert set(pdfs(tmp_path)) == {nome_do_pdf(url) for url in (CEPE_30, COPLAD_28, CONCUR_27, CEPE_26)}
+    assert [falha["url"] for falha in dados["falhas"]] == [DE_FORA]
+    assert dados["pdfs_sem_fim"] == [COPLAD_28]
+    assert dados["fim"] is not None
+
+
+def test_o_segundo_pedido_que_falha_nao_conta_para_o_site_fora_do_ar(tmp_path):
+    # o cortado com o segundo pedido falho e nove falhas em seguida: uma a menos que o limite
+    falhas = {url: erro_http(503) for url in ATOS[1:10]} | {ATOS[0]: [CORTADO, erro_http(503)]}
+    soc = soc_grande(falhas)
+    dados = coletar(tmp_path, soc)
+    assert soc.enderecos[:4] == [PAGINA_1, ATOS[0], ATOS[0], ATOS[1]]
+    assert [falha["url"] for falha in dados["falhas"]] == ATOS[1:10]
+    assert dados["fim"] is not None
+
+
+def test_o_pdf_cortado_ja_no_disco_nao_e_pedido_de_novo_e_continua_em_pdfs_sem_fim(tmp_path):
+    coletar(tmp_path, Soc({COPLAD_28: [CORTADO, CORTADO]}))
+    soc = Soc({COPLAD_28: INTEIRO})
+    dados = coletar(tmp_path, soc)
+    assert soc.enderecos == []
+    assert pdfs(tmp_path)[nome_do_pdf(COPLAD_28)] == CORTADO
+    assert dados["pdfs_sem_fim"] == [COPLAD_28]
+    assert coletar(tmp_path, sem_pdf=True)["pdfs_sem_fim"] == [COPLAD_28]
+
+
+def test_a_marca_seguida_de_brancos_e_nul_e_de_um_pdf_inteiro(tmp_path):
+    com_sobra = INTEIRO + b"\r\n  " + b"\x00" * 2000
+    soc = Soc({COPLAD_28: com_sobra})
+    dados = coletar(tmp_path, soc)
+    assert soc.enderecos == TODOS_DA_SOC
+    assert pdfs(tmp_path)[nome_do_pdf(COPLAD_28)] == com_sobra
+    assert dados["pdfs_sem_fim"] == []

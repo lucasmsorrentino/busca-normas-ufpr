@@ -38,7 +38,7 @@ def item(titulo, data, nome, ementa="Fixa normas gerais."):
 
 
 def pdf_postico(nome):
-    return f"%PDF- {BASE}{nome}.pdf".encode()
+    return f"%PDF- {BASE}{nome}.pdf".encode() + b"\n%%EOF\n"
 
 
 def escrever_bruto(pasta, itens, baixados=(), **coleta):
@@ -568,3 +568,67 @@ def test_fora_de_um_repositorio_o_commit_do_manifesto_fica_como_desconhecido(tmp
     copia = tmp_path / "copia"
     copiar_o_codigo(copia)
     assert commit_do_manifesto(tmp_path, copia) == "desconhecido"
+
+
+# -- o PDF cortado ---------------------------------------------------------------------------------------------------
+CORTADO = b"%PDF-1.7\n1 0 obj\n<< /Length 900 >>\nstream\nmetade"
+MOTIVO = "PDF cortado: falta a marca do fim"
+
+
+def escrever_pdf(bruto, nome, conteudo):
+    """Troca o PDF do ato `nome` no bruto."""
+    (bruto / "pdf" / f"{hashlib.sha1(f'{BASE}{nome}.pdf'.encode()).hexdigest()}.pdf").write_bytes(conteudo)
+
+
+def nao_era_para_chamar(caminho):
+    pytest.fail(f"o extrator foi chamado em um PDF cortado: {caminho.name}")
+
+
+def test_o_ato_com_o_pdf_cortado_sai_ilegivel_sem_chamar_o_extrator(tmp_path, capsys):
+    bruto = escrever_bruto(tmp_path / "bruto", ITENS[:1], ["resolve"])
+    escrever_pdf(bruto, "resolve", CORTADO)
+    manifesto = montar(bruto, tmp_path / "retrato", extrator=nao_era_para_chamar)
+    ato, = dados.ler_atos(tmp_path / "retrato")
+    assert ato == linha("resolve", "cepe-resolucao-10-2020", "CEPE", "10", 2020, situacao="ilegivel",
+                        sha256_pdf=hashlib.sha256(CORTADO).hexdigest(), bytes_pdf=len(CORTADO), **SEM_MEDIDAS)
+    assert dados.ler_textos(tmp_path / "retrato") == {}
+    assert f"{BASE}resolve.pdf: {MOTIVO}" in capsys.readouterr().err
+    assert manifesto["pdfs_sem_fim"] == 1 == dados.ler_manifesto(tmp_path / "retrato")["pdfs_sem_fim"]
+    assert dados.validar_dados(tmp_path / "retrato") == []
+
+
+def test_o_manifesto_conta_so_os_pdfs_cortados_e_os_outros_atos_entram(tmp_path):
+    bruto = escrever_bruto(tmp_path / "bruto", ITENS, PAGINAS)
+    for nome in ("resolve", "artigo"):
+        escrever_pdf(bruto, nome, CORTADO)
+    manifesto = montar(bruto, tmp_path / "retrato", extrator=extrator_de(PAGINAS))
+    atos = por_endereco(tmp_path / "retrato")
+    assert {nome: ato["situacao"] for nome, ato in atos.items()} == {
+        "resolve": "ilegivel", "artigo": "ilegivel", "nenhum": "ok", "individual": "ok", "curto": "sem_texto",
+        "ausente": "sem_pdf", "quebrado": "ilegivel", "limite": "ok"}
+    assert manifesto["pdfs_sem_fim"] == 2  # o que o extrator não abre é ilegível, mas não está cortado
+
+
+def test_com_todos_os_pdfs_inteiros_o_manifesto_conta_zero_cortados(retrato):
+    assert dados.ler_manifesto(retrato)["pdfs_sem_fim"] == 0
+
+
+def test_o_pdf_com_brancos_e_nul_depois_da_marca_passa_pelo_extrator(tmp_path):
+    com_sobra = pdf_postico("resolve") + b" \r\n" + b"\x00" * 2000
+    bruto = escrever_bruto(tmp_path / "bruto", ITENS[:1], ["resolve"])
+    escrever_pdf(bruto, "resolve", com_sobra)
+
+    def extrair_o_que_veio(caminho):
+        return {"total_paginas": 1, "paginas_ocr": 0, "paginas": [{"texto": "a" * 250}]}
+
+    manifesto = montar(bruto, tmp_path / "retrato", extrator=extrair_o_que_veio)
+    ato, = dados.ler_atos(tmp_path / "retrato")
+    assert (ato["situacao"], ato["bytes_pdf"], manifesto["pdfs_sem_fim"]) == ("ok", len(com_sobra), 0)
+
+
+def test_o_resumo_do_comando_mostra_os_pdfs_sem_a_marca_do_fim(tmp_path, capsys):
+    bruto = escrever_bruto(tmp_path / "bruto", ITENS[:1], ["resolve"])
+    escrever_pdf(bruto, "resolve", CORTADO)
+    assert main(["montar", "--bruto", str(bruto), "--saida", str(tmp_path / "para")]) == 0
+    erro = capsys.readouterr().err
+    assert "PDFs sem a marca do fim: 1" in erro and MOTIVO in erro

@@ -10,16 +10,18 @@
   primeiros caracteres do `sha1` do endereço do PDF, menos no ato mais novo (na mesma data, o primeiro da listagem).
   Título sem chave vira `ato-` e os 10 primeiros. Dois atos de endereços diferentes que dariam o mesmo `id`
   interrompem a montagem.
-- `situacao`: `sem_pdf` (não há o arquivo), `ilegivel` (o extrator falhou; o motivo sai no erro padrão), `sem_texto`
-  (menos de 200 caracteres) ou `ok`.
+- `situacao`: `sem_pdf` (não há o arquivo), `ilegivel` (o extrator falhou, ou o PDF está cortado; o motivo sai no erro
+  padrão), `sem_texto` (menos de 200 caracteres) ou `ok`.
+- PDF cortado, sem a marca do fim que a coleta confere, não vai ao extrator: ele o abriria assim mesmo e devolveria
+  texto embaralhado.
 - A montagem para, sem gravar nada, quando quem falha é o computador e não o PDF: programa de OCR ausente, que existe e
   não inicia, que sai com erro ou passa do tempo; falta de memória (`MemoryError`); e erro do sistema ao ler o PDF
   (`OSError`: disco, permissão, arquivo preso por outro programa). A mensagem diz o endereço do PDF e o motivo.
 - O título, a ementa e o texto saem compostos (NFC), e as medidas são tiradas do texto composto.
 - No manifesto, `coletado_em` é o começo da coleta, `paginas_da_listagem` é o total de páginas, `paginas_ocr` soma as
   páginas que passaram por OCR, `linhas_repetidas` conta as linhas que saíram, `enderecos_com_titulos_diferentes` conta
-  os endereços cujas linhas repetidas têm título diferente e `commit` é o do repositório do código, ou `desconhecido`
-  fora de um.
+  os endereços cujas linhas repetidas têm título diferente, `pdfs_sem_fim` conta os atos com o PDF cortado e `commit` é
+  o do repositório do código, ou `desconhecido` fora de um.
 """
 
 from __future__ import annotations
@@ -115,8 +117,11 @@ def _conferir_coleta(rodada: dict) -> None:
                      "(`python -m estudo coletar`), que retoma de onde parou.")
 
 
-def _ato(item: dict, id_: str, chave: Chave | None, pdf: Path, extrator: Callable) -> tuple[dict, str]:
-    """A linha da tabela e o texto composto do ato (vazio se não há PDF ou se o extrator falhou)."""
+def _ato(item: dict, id_: str, chave: Chave | None, pdf: Path, extrator: Callable) -> tuple[dict, str, bool]:
+    """A linha da tabela, o texto composto do ato e se o PDF dele está cortado.
+
+    O texto sai vazio se não há PDF, se ele está cortado ou se o extrator falhou.
+    """
     ementa = _compor(item["ementa"])
     efeito = dispositivo.efeito_da_ementa(ementa)
     ato = dict.fromkeys(dados.COLUNAS_DOS_ATOS, "") | {
@@ -127,10 +132,13 @@ def _ato(item: dict, id_: str, chave: Chave | None, pdf: Path, extrator: Callabl
         ato |= {"conselho": chave.orgao, "tipo": chave.tipo, "numero": chave.numero, "sufixo": chave.sufixo,
                 "ano": chave.ano}
     if not pdf.is_file():
-        return ato, ""
+        return ato, "", False
     try:
         conteudo = pdf.read_bytes()
         ato |= {"sha256_pdf": hashlib.sha256(conteudo).hexdigest(), "bytes_pdf": len(conteudo), "situacao": "ilegivel"}
+        if not coleta.tem_marca_do_fim(conteudo):  # o extrator «repara» o arquivo e devolve texto embaralhado
+            print(f"ilegível: {item['url_pdf']}: PDF cortado: falta a marca do fim", file=sys.stderr)
+            return ato, "", True
         lido = extrator(pdf)
     except (MemoryError, OSError) as erro:  # também o computador: memória, disco, permissão, arquivo preso
         raise type(erro)(f"a leitura de {item['url_pdf']} falhou: {type(erro).__name__}: {erro}") from erro
@@ -138,14 +146,14 @@ def _ato(item: dict, id_: str, chave: Chave | None, pdf: Path, extrator: Callabl
         raise ErroDeOCR(f"OCR falhou em {item['url_pdf']}: {erro}") from erro
     except Exception as erro:  # noqa: BLE001 (um PDF que falha não derruba a montagem)
         print(f"ilegível: {item['url_pdf']}: {type(erro).__name__}: {erro}", file=sys.stderr)
-        return ato, ""
+        return ato, "", False
     texto = _compor("\n".join(pagina["texto"] for pagina in lido["paginas"]))
     ato |= {"paginas": lido["total_paginas"], "paginas_ocr": lido["paginas_ocr"], "caracteres": len(texto),
             "inicio_dispositivo": 0, "situacao": "sem_texto"}
     if len(texto) >= MINIMO_DE_CARACTERES:
         inicio, corte = dispositivo.inicio_do_dispositivo(texto)
         ato |= {"inicio_dispositivo": inicio, "corte": corte, "situacao": "ok"}
-    return ato, texto
+    return ato, texto, False
 
 
 def montar(bruto: Path, saida: Path, *, extrator: Callable[[Path], dict] = extrair) -> dict:
@@ -163,10 +171,11 @@ def montar(bruto: Path, saida: Path, *, extrator: Callable[[Path], dict] = extra
     lidos = [json.loads(linha) for linha in linhas if linha]
     itens, enderecos_divergentes = _juntar_repetidas(lidos)
     chaves = [chave_do_titulo(_compor(item["titulo"])) for item in itens]
-    atos, textos = [], {}
+    atos, textos, cortados = [], {}, 0
     for item, chave, id_ in zip(itens, chaves, _ids(itens, chaves)):
-        ato, texto = _ato(item, id_, chave, bruto / "pdf" / f"{_sha1(item['url_pdf'])}.pdf", extrator)
+        ato, texto, cortado = _ato(item, id_, chave, bruto / "pdf" / f"{_sha1(item['url_pdf'])}.pdf", extrator)
         atos.append(ato)
+        cortados += cortado
         if (ato["situacao"], ato["efeito"]) == ("ok", "geral"):
             textos[id_] = texto
     dados.gravar_atos(saida, atos)
@@ -178,6 +187,7 @@ def montar(bruto: Path, saida: Path, *, extrator: Callable[[Path], dict] = extra
         "paginas_ocr": sum(ato["paginas_ocr"] or 0 for ato in atos),
         "linhas_repetidas": len(lidos) - len(itens),
         "enderecos_com_titulos_diferentes": enderecos_divergentes,
+        "pdfs_sem_fim": cortados,
         "commit": _commit_do_codigo(),
         "contagens": dados.contar_atos(atos),
         "arquivos": dados.descrever_arquivos(saida),
@@ -203,5 +213,6 @@ def main(argumentos: list[str]) -> int:
     situacao = ", ".join(f"{valor}: {n}" for valor, n in manifesto["contagens"]["situacao"].items())
     print(f"{manifesto['arquivos'][dados.ATOS]['linhas']} atos em {saida} ({situacao}); linhas repetidas: "
           f"{manifesto['linhas_repetidas']}; endereços com títulos diferentes: "
-          f"{manifesto['enderecos_com_titulos_diferentes']}", file=sys.stderr)
+          f"{manifesto['enderecos_com_titulos_diferentes']}; PDFs sem a marca do fim: {manifesto['pdfs_sem_fim']}",
+          file=sys.stderr)
     return 0
