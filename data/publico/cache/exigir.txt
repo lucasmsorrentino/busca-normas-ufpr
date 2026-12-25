@@ -1,0 +1,4 @@
+denso_e5_800_dispositivo.csv.gz
+denso_e5_800_inteiro.csv.gz
+denso_gemma300_dispositivo.csv.gz
+denso_gemma300_inteiro.csv.gz

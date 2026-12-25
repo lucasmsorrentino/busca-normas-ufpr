@@ -1,0 +1,26 @@
+{
+  "condicao": "inteiro",
+  "configuracao": "gemma300",
+  "consultas": 1947,
+  "data": "2026-12-25T18:59:40-03:00",
+  "dimensoes": 768,
+  "divisao": {
+    "curtos": "colar",
+    "max_chars": 300,
+    "modo": "frases",
+    "sobreposicao": 0
+  },
+  "equipamento": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "insumos": {
+    "atos.csv": "1eabebc344b4227edea0a0ecb023ac8e45e7dc0b84dc0177e8b361d6bb5e34c8",
+    "textos.jsonl.gz": "fb27304216c4dba739b11a66f706aa42a043b60a92445e3ee0422ec62e7397eb"
+  },
+  "maior_trecho": 435,
+  "modelo": "google/embeddinggemma-300m",
+  "prefixo_pergunta": "task: search result | query: ",
+  "prefixo_trecho": "title: <título> | text: ",
+  "segundos": 665.156,
+  "segundos_consultas": 8.835,
+  "sha256_trechos": "ea07cbc0980519418525ab6bab0455f5068678947d916999310cf26852a2f8d0",
+  "trechos": 63533
+}

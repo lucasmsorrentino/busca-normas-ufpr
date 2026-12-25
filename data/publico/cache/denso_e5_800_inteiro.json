@@ -1,0 +1,26 @@
+{
+  "condicao": "inteiro",
+  "configuracao": "e5_800",
+  "consultas": 1947,
+  "data": "2026-12-25T19:16:16-03:00",
+  "dimensoes": 1024,
+  "divisao": {
+    "curtos": "colar",
+    "max_chars": 800,
+    "modo": "frases",
+    "sobreposicao": 150
+  },
+  "equipamento": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "insumos": {
+    "atos.csv": "1eabebc344b4227edea0a0ecb023ac8e45e7dc0b84dc0177e8b361d6bb5e34c8",
+    "textos.jsonl.gz": "fb27304216c4dba739b11a66f706aa42a043b60a92445e3ee0422ec62e7397eb"
+  },
+  "maior_trecho": 820,
+  "modelo": "intfloat/multilingual-e5-large",
+  "prefixo_pergunta": "query: ",
+  "prefixo_trecho": "passage: <título>\\n",
+  "segundos": 297.374,
+  "segundos_consultas": 5.3,
+  "sha256_trechos": "35e4685580841deb75d473dcc6b75fb9a0d92455451fb72c5aba8c740d2e0f63",
+  "trechos": 27791
+}
