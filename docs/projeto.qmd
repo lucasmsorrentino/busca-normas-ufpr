@@ -19,8 +19,8 @@ completo abre depois.
 - **Um banco só.** O Neo4j guarda o grafo e os vetores.
 - **Duas bases separadas**, a do curso e a dos conselhos superiores, cada uma com o seu índice de vetores e o seu índice de
   texto. A consulta olha primeiro a base do curso, depois a dos conselhos; em caso de conflito, vale a norma do conselho.
-- **Carga.** O texto é extraído dos PDFs (com reconhecimento de caracteres nas páginas sem camada de texto), dividido em
-  trechos e transformado em vetores. Cada documento e cada trecho viram nós do grafo.
+- **Carga.** O texto é extraído dos PDFs (com reconhecimento de caracteres nas páginas sem camada de texto ou com a camada
+  embaralhada), dividido em trechos e transformado em vetores. Cada documento e cada trecho viram nós do grafo.
 - **Consulta.** A API é a única parte que fala com o banco. O servidor MCP roda junto dela, e a página com chat fica na
   frente.
 

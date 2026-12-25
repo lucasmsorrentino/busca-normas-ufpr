@@ -30,7 +30,7 @@ Página do relatório: <https://lucasmsorrentino.github.io/busca-normas-ufpr/>. 
 
 A fonte é a listagem pública de resoluções da SOC, a secretaria dos conselhos superiores da UFPR (soc.ufpr.br), lida pelo
 código deste repositório, com o texto extraído de cada PDF e reconhecimento de caracteres (OCR) nas páginas sem camada de
-texto. Nenhum dado é sintético ou fabricado.
+texto ou com ela embaralhada. Nenhum dado é sintético ou fabricado.
 
 São atos oficiais, que a Lei 9.610/1998 (art. 8º, IV) deixa fora da proteção autoral; o código é MIT. Ato de efeito
 individual, que decide o caso de uma pessoa, não é republicado: ficam o título, a data e o endereço na fonte.

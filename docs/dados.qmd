@@ -11,7 +11,8 @@ sintético ou fabricado.
 
 O código do próprio estudo lê a listagem inteira, com no máximo um pedido por segundo. De cada item saem o título, a data,
 o endereço do PDF e a ementa. O texto é extraído de cada PDF, com reconhecimento de caracteres (OCR) nas páginas sem camada
-de texto. O começo do dispositivo (os artigos do ato) é marcado, para a busca poder ser medida sem o cabeçalho.
+de texto e nas que têm a camada embaralhada, com muito sinal e pouca letra. O começo do dispositivo (os artigos do ato) é
+marcado, para a busca poder ser medida sem o cabeçalho.
 
 ## A população
 

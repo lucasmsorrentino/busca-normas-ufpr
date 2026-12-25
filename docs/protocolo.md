@@ -34,7 +34,14 @@ A sonda motivou a condição principal: o cabeçalho do PDF entrega a resposta. 
 A fonte é a listagem pública de resoluções da SOC, a secretaria dos conselhos superiores da UFPR (soc.ufpr.br), lida
 inteira pelo código do próprio estudo, com no máximo um pedido por segundo. De cada item saem o título, a data, o endereço
 do PDF e a ementa. O texto vem do extrator do projeto, com reconhecimento de caracteres (OCR) nas páginas sem camada de
-texto. Nenhum dado é sintético ou fabricado, e nada de índices ou bases anteriores entra no estudo.
+texto (menos de 30 caracteres) e nas que têm a camada embaralhada. Nenhum dado é sintético ou fabricado, e nada de índices
+ou bases anteriores entra no estudo.
+
+Na camada embaralhada, a extração devolve sinais no lugar das letras: a fonte do PDF não diz a que letra corresponde cada
+desenho, ou o arquivo está danificado. A regra é pela forma do texto: a página com 200 caracteres ou mais e menos de 40% de
+letras. Nas duas contas ficam de fora o espaço, o sublinhado, o ponto e as reticências, que enchem a linha de formulário e
+o pontilhado de sumário. Se o OCR de uma página assim devolve proporção de letras menor que a da camada, ou nada, fica a
+camada; com proporção igual ou maior, vale o OCR.
 
 Ao montar a tabela, o título, a ementa e o texto são compostos (Unicode NFC). Linhas da listagem com o mesmo endereço de
 PDF contam como um ato só, e o número das que saíram vai publicado no manifesto. A montagem só aceita a coleta inteira, e
@@ -51,8 +58,11 @@ e a extração. `individual` vem na frente porque a tabela pública esvazia a em
 | `sem_ementa` | a listagem não traz ementa |
 | `ementa_curta` | ementa com menos de cinco palavras |
 | `sem_pdf` | o PDF não foi baixado |
-| `ilegivel` | o extrator falhou no PDF |
+| `ilegivel` | o extrator falhou no PDF, ou o PDF está cortado, sem a marca do fim |
 | `sem_texto` | menos de 200 caracteres depois da extração |
+
+PDF cortado é o que não tem a marca `%%EOF` nos últimos 1.024 bytes, tirados os brancos e os NUL do fim. A coleta pede
+esse arquivo mais uma vez, uma só, antes de ficar com ele assim, e a montagem não o manda ao extrator.
 
 Um ato é de efeito individual quando a ementa fala em «recurso», «interposto», «interposta» ou «provimento», ou traz um
 tratamento seguido de nome próprio. Os tratamentos, em qualquer caixa, são Prof., Profa., Professor, Professora, Servidor,
@@ -367,3 +377,10 @@ silêncio.
     conselho, e ela assina resoluções da UFPR; o que a deixa sem contar é a chave da norma do projeto não a reconhecer;
   - custos: os minutos do workflow dão lugar ao tempo total da análise. Motivo: os resultados não trazem os minutos do
     workflow, que a análise não mede de dentro dela.
+- 25/12/2026, quarta revisão do dia, feita antes da coleta dos dados e de qualquer ranking do estudo. Nenhum método,
+  hipótese, métrica, partição ou condição mudou. Mudou o seguinte:
+  - OCR: a página com a camada de texto embaralhada também passa a ser lida por OCR, pela regra da seção dos dados. Motivo:
+    uma norma da base do projeto, montada antes deste estudo, tinha a camada assim, e a regra foi decidida pela forma do
+    texto dela, a proporção de letras, e não por resultado de busca;
+  - motivos de exclusão: o PDF cortado, sem a marca do fim, passa a contar como `ilegivel`. Motivo: o arquivo daquela norma
+    estava cortado, e um PDF assim era lido como `ok`, com texto ilegível.
