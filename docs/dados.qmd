@@ -1,0 +1,36 @@
+---
+title: "Dados"
+---
+
+## A fonte
+
+A listagem pública de resoluções da SOC, a secretaria dos conselhos superiores da UFPR (soc.ufpr.br). Nenhum dado é
+sintético ou fabricado.
+
+## A coleta
+
+O código do próprio estudo lê a listagem inteira, com no máximo um pedido por segundo. De cada item saem o título, a data,
+o endereço do PDF e a ementa. O texto é extraído de cada PDF, com reconhecimento de caracteres (OCR) nas páginas sem camada
+de texto. O começo do dispositivo (os artigos do ato) é marcado, para a busca poder ser medida sem o cabeçalho.
+
+## A população
+
+Entram os atos com texto extraído, de efeito geral e com ementa de cinco palavras ou mais. Cada ato de fora é contado uma
+vez, no primeiro motivo que se aplica.
+
+{{< include _gerado/populacao.md >}}
+
+Um ato de efeito individual decide o caso de uma pessoa, por exemplo um recurso. Dele ficam o título, a data e o endereço,
+sem a ementa e sem o texto, que não são republicados.
+
+{{< include _gerado/figura_populacao.md >}}
+
+## Os arquivos
+
+O retrato público fica em `data/publico/`: a tabela `atos.csv` (uma linha por ato), o texto de cada ato em
+`textos.jsonl.gz`, o `manifesto.json`, com a data da coleta e a impressão de cada arquivo, e, em `cache/`, o que as
+rodadas com modelos gravaram.
+
+## Dicionário das variáveis
+
+{{< include _gerado/dados_leiame.md >}}

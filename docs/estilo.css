@@ -1,0 +1,11 @@
+/* O tema padrão basta. Aqui só o que ele não resolve: as tabelas largas e as figuras. */
+table {
+  display: block;
+  overflow-x: auto;
+  font-size: 0.9rem;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}

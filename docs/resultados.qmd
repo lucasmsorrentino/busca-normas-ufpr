@@ -1,0 +1,103 @@
+---
+title: "Resultados"
+---
+
+## Como ler
+
+A métrica principal é a **MRR@10**: vale um quando o ato certo é o primeiro, metade quando é o segundo, e assim por diante,
+até a décima posição. **Recall@1** e **Recall@10** dizem em que parte das consultas o ato certo aparece em primeiro, ou
+entre os dez. Entre parênteses vai o intervalo de 95%. Os vereditos estão explicados em [método](metodo.qmd).
+
+## A escada de métodos
+
+{{< include _gerado/figura_escada.md >}}
+
+{{< include _gerado/metodos.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## As hipóteses
+
+{{< include _gerado/comparacoes.md >}}
+
+### H1: a busca por palavras do sistema supera o ponto de partida?
+
+{{< include _gerado/hipotese_h1.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H2: o vetor de hoje supera o anterior?
+
+{{< include _gerado/hipotese_h2.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H3: fundir palavras e vetor supera o melhor dos dois?
+
+{{< include _gerado/hipotese_h3.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H4: a fusão aprendida supera a fusão simples?
+
+{{< include _gerado/hipotese_h4.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H5: o Sonnet melhora a ordem?
+
+{{< include _gerado/hipotese_h5.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H6: o modelo local melhora a ordem?
+
+{{< include _gerado/hipotese_h6.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+### H7: o Sonnet ordena melhor que o modelo local?
+
+{{< include _gerado/hipotese_h7.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## A troca de busca de 20/12/2026
+
+{{< include _gerado/figura_troca.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## O vazamento: quanto o cabeçalho ajuda
+
+{{< include _gerado/figura_vazamento.md >}}
+
+{{< include _gerado/vazamento.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Cortes
+
+Os cortes são exploratórios: descrevem, e não comprovam que um método é maior que outro.
+
+{{< include _gerado/figura_cortes.md >}}
+
+{{< include _gerado/cortes.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Onde a busca erra
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Quanto custa
+
+{{< include _gerado/figura_custo.md >}}
+
+{{< include _gerado/custos.md >}}
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Conclusão
+
+A conclusão está na [primeira página](index.qmd).

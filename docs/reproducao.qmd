@@ -1,0 +1,39 @@
+---
+title: "Reprodução"
+---
+
+A análise sai dos arquivos que estão no repositório, sem rede, placa de vídeo, modelo ou chave. A rede só é usada para
+instalar os pacotes.
+
+## Refazer os números
+
+```bash
+# Python 3.12
+python -m venv .venv
+. .venv/bin/activate        # no Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pip install -e .
+python -m estudo tudo
+```
+
+O último comando confere os dados, faz a análise e desenha as figuras. Os resultados ficam em `reports/`.
+
+## Refazer esta página
+
+```bash
+python -m estudo site               # pede o Quarto instalado
+python -m estudo site --sem-render  # só as tabelas, as frases e as variáveis
+```
+
+## O que esperar
+
+Os números de referência são os que o workflow do repositório calcula. Na mesma máquina, duas execuções dão os mesmos
+números, fora as datas e os tempos. Em outra máquina, os métodos sem aprendizado dão o mesmo número, e a fusão aprendida
+pode variar até cinco milésimos.
+
+Os números desta versão saíram do commit {{< var proveniencia.commit >}}, em {{< var proveniencia.data >}}.
+
+## O que este caminho não refaz
+
+A coleta na fonte, os vetores e as respostas dos LLMs pedem rede, placa de vídeo ou um serviço de fora. Eles têm comandos
+próprios (`coletar`, `montar`, `vetores` e `reordenar`), e o que gravaram está em `data/publico/`.

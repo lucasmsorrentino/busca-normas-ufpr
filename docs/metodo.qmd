@@ -1,0 +1,69 @@
+---
+title: "Método"
+---
+
+Esta página resume o [protocolo](protocolo.md), que foi escrito antes dos resultados. Onde os dois discordam, vale o
+protocolo, com as revisões datadas dele.
+
+## A tarefa
+
+- **Consulta:** a ementa de um ato, como a fonte a publica, sem reescrita. A única coisa que sai é a anotação de situação
+  que a fonte acrescenta no fim («alterada pela Resolução ...»).
+- **Resposta certa:** os atos da população com a mesma ementa, comparadas sem diferença de acento, de caixa ou de
+  pontuação. Nenhum método decide o que é certo.
+- **Partição:** cada consulta cai, por uma conta sobre a ementa, na metade de desenvolvimento ou na de teste. Toda escolha
+  sai do desenvolvimento, e o teste é lido uma vez.
+
+## O que é o documento
+
+| Condição | O documento |
+|---|---|
+| `inteiro` | o texto extraído do PDF, com o cabeçalho |
+| `dispositivo` | o texto a partir dos artigos. É a condição principal |
+| `dispositivo_sem_ementa` | o dispositivo sem a cópia literal da ementa |
+
+O cabeçalho do PDF muitas vezes repete a ementa. Com ele, a busca só precisaria reencontrar a própria consulta.
+
+## Os métodos
+
+| Método | O que é |
+|---|---|
+| `acaso` | o valor esperado de um sorteio |
+| `tfidf` | o ponto de partida: um vetor de palavras por ato |
+| `bm25` | a busca por palavras do sistema, sobre trechos curtos do ato |
+| `vetor_gemma300` | o vetor de significado que o sistema usa hoje (`embeddinggemma-300m`) |
+| `vetor_e5_800` | o vetor do sistema anterior (`multilingual-e5-large`) |
+| `rrf` | a fusão simples do `bm25` com o `vetor_gemma300` |
+| `fusao` | uma fusão aprendida numa tabela de pares de consulta e ato |
+| `llm_sonnet` | o Sonnet, por assinatura, reordena os dez primeiros |
+| `llm_local` | um modelo local (`gemma4:e4b`) reordena os mesmos dez |
+
+Os dois reordenamentos são medidos numa amostra de 300 consultas do teste.
+
+## Como se mede e como se julga
+
+- **Recall@1 e Recall@10:** a parte das consultas em que um ato certo é o primeiro, ou está entre os dez primeiros.
+- **MRR@10**, a métrica principal: a média de um sobre a posição do primeiro ato certo, até a décima posição.
+- **Intervalo de 95%:** por reamostragem pareada das consultas, dez mil vezes.
+- **Veredito:** «ganho comprovado» só quando o intervalo da diferença exclui o zero a favor do método; «perda comprovada»
+  quando exclui no sentido contrário; «sem diferença provada» quando o inclui, o que não quer dizer que os dois são iguais.
+
+## As hipóteses
+
+| Hipótese | Sentido esperado |
+|---|---|
+| H1 | `bm25` maior que `tfidf` |
+| H2 | `vetor_gemma300` maior que `vetor_e5_800` |
+| H3 | `rrf` maior que o melhor entre `bm25` e `vetor_gemma300` |
+| H4 | `fusao` maior que `rrf` |
+| H5 | `llm_sonnet` maior que a ordem que ele recebeu |
+| H6 | `llm_local` maior que a ordem que ele recebeu |
+| H7 | `llm_sonnet` maior que `llm_local` |
+
+## Desvios do protocolo
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## O que não foi medido
+
+{{< include _gerado/nao_medidos.md >}}

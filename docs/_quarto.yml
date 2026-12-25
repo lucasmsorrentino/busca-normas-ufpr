@@ -1,0 +1,41 @@
+project:
+  type: website
+  output-dir: _site
+  # A lista é declarada: os outros documentos desta pasta não são rendidos.
+  render:
+    - index.qmd
+    - dados.qmd
+    - metodo.qmd
+    - resultados.qmd
+    - limitacoes.qmd
+    - reproducao.qmd
+    - projeto.qmd
+    - protocolo.md
+
+lang: pt-BR
+
+website:
+  title: "A ementa acha a norma?"
+  navbar:
+    left:
+      - href: index.qmd
+        text: "Pergunta"
+      - href: dados.qmd
+        text: "Dados"
+      - href: metodo.qmd
+        text: "Método"
+      - href: resultados.qmd
+        text: "Resultados"
+      - href: limitacoes.qmd
+        text: "Limitações"
+      - href: reproducao.qmd
+        text: "Reprodução"
+      - href: projeto.qmd
+        text: "O projeto"
+      - href: protocolo.md
+        text: "Protocolo"
+
+format:
+  html:
+    css: estilo.css
+    toc: true

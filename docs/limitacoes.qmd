@@ -1,0 +1,54 @@
+---
+title: "Limitações"
+---
+
+## Limitações
+
+- **A ementa não é a pergunta de um aluno.** Ela é escrita por quem conhece o ato, na linguagem da secretaria. O que vale
+  para ela não vale, por si, para perguntas reais.
+- **A ementa e o ato têm o mesmo autor institucional.** Eles dividem vocabulário, o que ajuda a busca. O cabeçalho do PDF,
+  que repete a ementa, sai na condição principal, mas o dispositivo também pode repeti-la.
+- **A consulta não leva a anotação de situação** que a fonte acrescenta no fim da ementa.
+- **É um retrato só da fonte**, do dia da coleta.
+- **Um gabarito por consulta.** Só os atos de ementa igual contam como certos: outro ato do mesmo assunto conta como erro.
+  Ementas quase iguais, como as que só dizem que alteram outra resolução, são difíceis de distinguir.
+- **Atos sem texto ficam de fora**, e o texto que veio por OCR tem erros.
+- **Atos de efeito individual ficam de fora**, por uma regra simples, que pode errar para os dois lados.
+- **A medida é por ato**, e não pelo artigo que responde.
+- **Reordenar os dez primeiros tem teto:** o LLM não acha o ato que a busca deixou fora dos dez.
+- **Dois modelos de vetor e dois modelos de linguagem.** O que se mede não vale para os outros.
+- **A divisão em trechos não é a padrão do projeto.** No estudo, o pedaço curto é colado no trecho vizinho, e nenhum
+  texto fica de fora da busca. A divisão padrão do projeto descarta esse pedaço, e o índice que estava no ar em
+  24/12/2026, quando o estudo foi planejado, foi dividido com ela. Em 25/12/2026, o índice no ar passou a ser o de uma
+  base dividida com a colagem.
+- **A nota que escolhe a fusão aprendida a favorece um pouco** diante dos métodos sem escolha. Ela só pesa na ordem que os
+  LLMs recebem.
+- **O reordenamento com o Sonnet não se refaz igual.** O serviço não aceita `temperature` nem `seed`, pede uma assinatura
+  e acrescenta a cada pedido perto de mil tokens de contexto próprio, que o estudo não controla. O que se refaz é a análise,
+  a partir das respostas gravadas.
+- **A amostra e as falhas do LLM:** os dois modelos são medidos numa amostra das consultas de teste.
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Vieses
+
+O que a amostra representa a mais, por conselho e por década, e o estilo de redação da fonte ao longo do tempo.
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Custos
+
+O braço do Sonnet não custa dinheiro além da assinatura, e o do modelo local custa tempo de placa. A tabela medida está
+em [resultados](resultados.qmd).
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Ética
+
+Os atos vêm de uma listagem pública. Os de efeito individual decidem o caso de uma pessoa: o fato de estarem na internet
+não é motivo para republicá-los num repositório, fáceis de baixar e de cruzar. Deles ficam só o título, a data e o
+endereço na fonte.
+
+## Próximos passos
+
+A ESCREVER DEPOIS DOS RESULTADOS

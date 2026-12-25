@@ -1,0 +1,37 @@
+---
+title: "A ementa acha a norma?"
+---
+
+## A pergunta
+
+Dá para achar uma resolução da UFPR sabendo só do que ela trata? Com a ementa oficial como consulta e os artigos do ato
+como documento, quanto cada peça da busca acrescenta (a busca por palavras, o vetor, a fusão e o reordenamento por LLM),
+a troca de busca de 20/12/2026 se confirma nos conselhos, e a que custo?
+
+A «ementa», aqui, é o resumo oficial de um ato, de uma frase, escrito pela secretaria dos conselhos superiores da UFPR.
+Não é a ementa de uma disciplina.
+
+## O que o estudo faz
+
+Cada ato dos conselhos superiores dá uma consulta, a ementa dele, e a resposta certa é o próprio ato (e os que têm a mesma
+ementa). Os métodos vão do mais simples ao mais caro, e cada um é comparado com o degrau anterior. As escolhas são feitas
+numa metade das consultas, e os números são medidos na outra.
+
+Nesta versão, a listagem trouxe {{< var dados.atos >}} atos, {{< var populacao.atos >}} formam a população do estudo, e
+{{< var populacao.teste >}} consultas são as de teste.
+
+## Resumo
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Conclusão
+
+A ESCREVER DEPOIS DOS RESULTADOS
+
+## Por onde seguir
+
+- [Dados](dados.qmd): de onde vêm e o que significa cada variável.
+- [Método](metodo.qmd) e [protocolo](protocolo.md): o que se mede e como se julga.
+- [Resultados](resultados.qmd) e [limitações](limitacoes.qmd).
+- [Reprodução](reproducao.qmd): como refazer os números.
+- [O projeto](projeto.qmd): o sistema de onde o estudo sai.

@@ -1,0 +1,64 @@
+---
+title: "O projeto"
+---
+
+## O sistema maior
+
+O estudo sai de um sistema de busca e grafo sobre as normas da UFPR e os documentos de um curso de graduação, o de Design
+Gráfico. Ele informa a regra e cita a fonte de cada afirmação, mas não decide pedidos.
+
+Há quatro portas de entrada: uma página pública com chat e visualização do grafo, uma API de consulta, um servidor MCP para
+agentes e um agente conversacional.
+O sistema tem uma [demonstração pública](https://ufpr-graphrag.tail9f5159.ts.net), com a página, a API e o MCP, e pode estar fora do ar.
+
+Do sistema, o que já é público é o [repositório do agente](https://github.com/lucasmsorrentino/agente-normas-ufpr). O repositório
+completo abre depois.
+
+## Arquitetura
+
+- **Um banco só.** O Neo4j guarda o grafo e os vetores.
+- **Duas bases separadas**, a do curso e a dos conselhos superiores, cada uma com o seu índice de vetores e o seu índice de
+  texto. A consulta olha primeiro a base do curso, depois a dos conselhos; em caso de conflito, vale a norma do conselho.
+- **Carga.** O texto é extraído dos PDFs (com reconhecimento de caracteres nas páginas sem camada de texto), dividido em
+  trechos e transformado em vetores. Cada documento e cada trecho viram nós do grafo.
+- **Consulta.** A API é a única parte que fala com o banco. O servidor MCP roda junto dela, e a página com chat fica na
+  frente.
+
+O estudo usa do sistema o leitor da listagem, o extrator de texto, a divisão em trechos, o analisador de texto, a fusão e as
+métricas, sem mudança de código.
+
+## API
+
+Uma API HTTP só de leitura oferece:
+
+- busca híbrida, que junta significado, palavras e citações, e busca só por palavras;
+- a ficha de um documento e a procura de uma norma pelo número;
+- a vizinhança de um documento no grafo e consultas em Cypher;
+- a lista das resoluções já publicadas que ainda não entraram na base.
+
+Cada resultado traz o título, a página, o texto e a vigência, e o endereço da norma quando existe. Quando a pergunta diz a
+data do caso, a resposta considera o que valia naquele dia. A consulta roda em transação de leitura, com tempo máximo e
+limite de linhas, e o CPF é mascarado no texto devolvido.
+
+## MCP
+
+Um servidor MCP próprio, com um conjunto fixo de ferramentas, todas só de leitura, sobre o mesmo núcleo da API: buscar
+trechos, ver um documento, procurar uma norma, saber quem a cita e o que ela cita, conferir a vigência e consultar o grafo.
+
+## Agente
+
+Um agente conversacional, feito com LangChain e LangGraph, com o modelo de linguagem rodando num notebook do Colab. Ele usa
+duas ferramentas próprias e as do servidor MCP, lembra a conversa anterior, omite CPF e avisa que a resposta não substitui
+a leitura da norma nem a análise do pedido. O código está no
+[repositório do agente](https://github.com/lucasmsorrentino/agente-normas-ufpr).
+
+## Relações do grafo
+
+Além de ligar cada documento ao órgão que o emitiu e aos trechos dele, o grafo registra o que diz qual norma vale:
+
+- **Citação:** um documento cita outro. É o caminho que leva dos documentos do curso às normas dos conselhos.
+- **Revogação e alteração:** os atos que uma norma declara sobre outra. O ato só entra quando o texto é explícito.
+- **Vigência:** o início de cada documento. Se ele está em vigor, se ainda vai entrar ou se foi revogado se calcula na hora
+  da consulta, para a data pedida.
+- **Hierarquia dos documentos:** cinco níveis, da lei e norma federal ao manual e à página de site. Quando duas fontes se
+  contradizem, o nível diz qual prevalece.

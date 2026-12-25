@@ -1,0 +1,35 @@
+{
+  "arquivos": {
+    "atos.csv": {
+      "bytes": 2592,
+      "linhas": 8,
+      "sha256": "88833ff8e807d3e245e392975ff601dcbe3d20a91c6d743bc2bf29563fcde30b"
+    },
+    "textos.jsonl.gz": {
+      "bytes": 1054,
+      "linhas": 6,
+      "sha256": "667fdef228cd83c30481ae2c654092c8ba315e6f536c07de34a60361b9f413af"
+    }
+  },
+  "coletado_em": "2026-12-26T09:00:00-03:00",
+  "commit": "0000000000000000000000000000000000000000",
+  "contagens": {
+    "corte": {
+      "artigo": 1,
+      "nenhum": 3,
+      "resolve": 4
+    },
+    "efeito": {
+      "geral": 7,
+      "individual": 1
+    },
+    "situacao": {
+      "ilegivel": 0,
+      "ok": 7,
+      "sem_pdf": 0,
+      "sem_texto": 1
+    }
+  },
+  "fonte": "https://soc.ufpr.br/",
+  "paginas_da_listagem": 1
+}

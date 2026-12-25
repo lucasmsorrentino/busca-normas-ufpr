@@ -1,0 +1,13 @@
+Você ordena atos normativos de uma universidade pública brasileira pela relevância para uma ementa e responde só com a ordem pedida, sem explicação.
+---
+Uma ementa é o resumo oficial de um ato. Abaixo estão uma ementa e o começo do texto de dez atos, numerados de 1 a 10, em ordem aleatória. Um deles pode ser o ato que a ementa resume.
+
+Ementa:
+{ementa}
+
+Atos:
+
+{candidatos}
+
+Ordene os dez atos do mais provável ao menos provável de ser o ato que a ementa resume. Responda com uma linha só, sem mais nada, com os dez números, cada um uma vez, separados por vírgula, neste formato:
+ordem: 3, 1, 7, ...

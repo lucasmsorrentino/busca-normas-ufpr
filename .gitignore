@@ -1,0 +1,15 @@
+# o que a análise e o site geram
+reports/
+docs/_site/
+docs/_gerado/
+docs/_variables.yml
+docs/.quarto/
+
+# ambiente e caches
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/

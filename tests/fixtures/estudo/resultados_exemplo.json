@@ -1,0 +1,203 @@
+{
+  "proveniencia": {
+    "observacao": "EXEMPLO: todos os números deste arquivo são inventados, para testes. Não são resultado do estudo.",
+    "commit": "0000000000000000000000000000000000000000",
+    "data": "2026-12-26T12:00:00-03:00",
+    "insumos": {
+      "atos.csv": "1111111111111111111111111111111111111111111111111111111111111111",
+      "textos.jsonl.gz": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  },
+  "dados": {
+    "atos": 1000,
+    "situacao": {"ok": 940, "sem_pdf": 10, "sem_texto": 40, "ilegivel": 10},
+    "efeito": {"geral": 900, "individual": 100},
+    "corte": {"resolve": 800, "artigo": 100, "nenhum": 100},
+    "decada": {
+      "1990": {"ok": 180, "sem_pdf": 6, "sem_texto": 30, "ilegivel": 4},
+      "2000": {"ok": 260, "sem_pdf": 4, "sem_texto": 10, "ilegivel": 6},
+      "2010": {"ok": 300, "sem_pdf": 0, "sem_texto": 0, "ilegivel": 0},
+      "2020": {"ok": 200, "sem_pdf": 0, "sem_texto": 0, "ilegivel": 0}
+    },
+    "divisao": [
+      {"tamanho": 300, "sobreposicao": 0, "condicao": "dispositivo", "trechos": 12000,
+       "sha256_trechos": "3333333333333333333333333333333333333333333333333333333333333333", "fora_dos_trechos": 0.02},
+      {"tamanho": 800, "sobreposicao": 150, "condicao": "dispositivo", "trechos": 6000,
+       "sha256_trechos": "4444444444444444444444444444444444444444444444444444444444444444"}
+    ]
+  },
+  "populacao": {
+    "atos": 800,
+    "dev": 390,
+    "teste": 410,
+    "fora": {"sem_pdf": 10, "sem_texto": 40, "ilegivel": 10, "individual": 100, "ementa_curta": 30, "sem_ementa": 10}
+  },
+  "escolhas": {
+    "entrada_do_llm": "fusao",
+    "comparacao_da_h3": "vetor_gemma300",
+    "mrr_10_dev": {"bm25": 0.60, "vetor_gemma300": 0.64, "rrf": 0.69, "fusao": 0.72},
+    "fusao": {
+      "modelo": "regressao_logistica",
+      "parametros": {"C": 1},
+      "grade": [
+        {"modelo": "regressao_logistica", "parametros": {"C": 0.1}, "mrr_10": 0.70},
+        {"modelo": "regressao_logistica", "parametros": {"C": 1}, "mrr_10": 0.72}
+      ]
+    }
+  },
+  "metodos": {
+    "acaso": {
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.001, "intervalo": [0.001, 0.001]},
+        "recall_10": {"valor": 0.013, "intervalo": [0.013, 0.013]},
+        "mrr_10": {"valor": 0.004, "intervalo": [0.004, 0.004]}}
+    },
+    "tfidf": {
+      "inteiro": {"n": 410,
+        "recall_1": {"valor": 0.70, "intervalo": [0.65, 0.75]},
+        "recall_10": {"valor": 0.90, "intervalo": [0.87, 0.93]},
+        "mrr_10": {"valor": 0.78, "intervalo": [0.74, 0.82]}},
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.42, "intervalo": [0.37, 0.47]},
+        "recall_10": {"valor": 0.70, "intervalo": [0.65, 0.75]},
+        "mrr_10": {"valor": 0.51, "intervalo": [0.47, 0.55]}},
+      "dispositivo_sem_ementa": {"n": 410,
+        "recall_1": {"valor": 0.40, "intervalo": [0.35, 0.45]},
+        "recall_10": {"valor": 0.68, "intervalo": [0.63, 0.73]},
+        "mrr_10": {"valor": 0.49, "intervalo": [0.45, 0.53]}}
+    },
+    "bm25": {
+      "inteiro": {"n": 410,
+        "recall_1": {"valor": 0.76, "intervalo": [0.72, 0.80]},
+        "recall_10": {"valor": 0.93, "intervalo": [0.90, 0.96]},
+        "mrr_10": {"valor": 0.83, "intervalo": [0.80, 0.86]}},
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.50, "intervalo": [0.45, 0.55]},
+        "recall_10": {"valor": 0.77, "intervalo": [0.73, 0.81]},
+        "mrr_10": {"valor": 0.59, "intervalo": [0.55, 0.63]}},
+      "dispositivo_sem_ementa": {"n": 410,
+        "recall_1": {"valor": 0.48, "intervalo": [0.43, 0.53]},
+        "recall_10": {"valor": 0.75, "intervalo": [0.71, 0.79]},
+        "mrr_10": {"valor": 0.57, "intervalo": [0.53, 0.61]}}
+    },
+    "vetor_gemma300": {
+      "inteiro": {"n": 410,
+        "recall_1": {"valor": 0.71, "intervalo": [0.66, 0.76]},
+        "recall_10": {"valor": 0.92, "intervalo": [0.89, 0.95]},
+        "mrr_10": {"valor": 0.79, "intervalo": [0.75, 0.83]}},
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.53, "intervalo": [0.48, 0.58]},
+        "recall_10": {"valor": 0.82, "intervalo": [0.78, 0.86]},
+        "mrr_10": {"valor": 0.63, "intervalo": [0.59, 0.67]}}
+    },
+    "vetor_e5_800": {
+      "inteiro": {"n": 410,
+        "recall_1": {"valor": 0.69, "intervalo": [0.64, 0.74]},
+        "recall_10": {"valor": 0.91, "intervalo": [0.88, 0.94]},
+        "mrr_10": {"valor": 0.77, "intervalo": [0.73, 0.81]}},
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.47, "intervalo": [0.42, 0.52]},
+        "recall_10": {"valor": 0.78, "intervalo": [0.74, 0.82]},
+        "mrr_10": {"valor": 0.57, "intervalo": [0.53, 0.61]}}
+    },
+    "rrf": {
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.58, "intervalo": [0.53, 0.63]},
+        "recall_10": {"valor": 0.86, "intervalo": [0.83, 0.89]},
+        "mrr_10": {"valor": 0.68, "intervalo": [0.64, 0.72]}}
+    },
+    "fusao": {
+      "dispositivo": {"n": 410,
+        "recall_1": {"valor": 0.61, "intervalo": [0.56, 0.66]},
+        "recall_10": {"valor": 0.87, "intervalo": [0.84, 0.90]},
+        "mrr_10": {"valor": 0.70, "intervalo": [0.66, 0.74]}}
+    },
+    "llm_sonnet": {
+      "dispositivo": {"n": 300,
+        "recall_1": {"valor": 0.55, "intervalo": [0.49, 0.61]},
+        "recall_10": {"valor": 0.87, "intervalo": [0.83, 0.91]},
+        "mrr_10": {"valor": 0.66, "intervalo": [0.61, 0.71]}}
+    },
+    "llm_local": {
+      "dispositivo": {"n": 300,
+        "recall_1": {"valor": 0.50, "intervalo": [0.44, 0.56]},
+        "recall_10": {"valor": 0.87, "intervalo": [0.83, 0.91]},
+        "mrr_10": {"valor": 0.62, "intervalo": [0.57, 0.67]}}
+    }
+  },
+  "comparacoes": [
+    {"hipotese": "H1", "a": "bm25", "b": "tfidf", "condicao": "dispositivo", "n": 410,
+     "diferenca": 0.08, "intervalo": [0.05, 0.11], "comprovado": true},
+    {"hipotese": "H2", "a": "vetor_gemma300", "b": "vetor_e5_800", "condicao": "dispositivo", "n": 410,
+     "diferenca": 0.06, "intervalo": [0.03, 0.09], "comprovado": true},
+    {"hipotese": "H2", "a": "vetor_gemma300", "b": "vetor_e5_800", "condicao": "inteiro", "n": 410,
+     "diferenca": 0.02, "intervalo": [-0.01, 0.05], "comprovado": false},
+    {"hipotese": "H3", "a": "rrf", "b": "vetor_gemma300", "condicao": "dispositivo", "n": 410,
+     "diferenca": 0.05, "intervalo": [0.02, 0.08], "comprovado": true},
+    {"hipotese": "H4", "a": "fusao", "b": "rrf", "condicao": "dispositivo", "n": 410,
+     "diferenca": 0.02, "intervalo": [-0.01, 0.05], "comprovado": false},
+    {"hipotese": "H5", "a": "llm_sonnet", "b": "fusao", "condicao": "dispositivo", "n": 300,
+     "diferenca": -0.04, "intervalo": [-0.07, -0.01], "comprovado": true},
+    {"hipotese": "H6", "a": "llm_local", "b": "fusao", "condicao": "dispositivo", "n": 300,
+     "diferenca": -0.08, "intervalo": [-0.12, -0.04], "comprovado": true},
+    {"hipotese": "H7", "a": "llm_sonnet", "b": "llm_local", "condicao": "dispositivo", "n": 300,
+     "diferenca": 0.04, "intervalo": [0.01, 0.07], "comprovado": true}
+  ],
+  "vazamento": [
+    {"metodo": "tfidf", "de": "dispositivo", "para": "inteiro", "n": 410, "diferenca": 0.27, "intervalo": [0.23, 0.31]},
+    {"metodo": "bm25", "de": "dispositivo", "para": "inteiro", "n": 410, "diferenca": 0.24, "intervalo": [0.20, 0.28]},
+    {"metodo": "vetor_gemma300", "de": "dispositivo", "para": "inteiro", "n": 410,
+     "diferenca": 0.16, "intervalo": [0.12, 0.20]},
+    {"metodo": "vetor_e5_800", "de": "dispositivo", "para": "inteiro", "n": 410,
+     "diferenca": 0.20, "intervalo": [0.16, 0.24]}
+  ],
+  "cortes": {
+    "conselho": {
+      "CEPE": {"n": 210, "bm25": 0.60, "rrf": 0.69, "fusao": 0.71},
+      "COPLAD": {"n": 120, "bm25": 0.58, "rrf": 0.67, "fusao": 0.69},
+      "COUN": {"n": 80, "bm25": 0.58, "rrf": 0.67, "fusao": 0.69}
+    },
+    "decada": {
+      "1990": {"n": 80, "bm25": 0.50, "rrf": 0.58, "fusao": 0.60},
+      "2000": {"n": 110, "bm25": 0.57, "rrf": 0.66, "fusao": 0.68},
+      "2010": {"n": 130, "bm25": 0.63, "rrf": 0.72, "fusao": 0.74},
+      "2020": {"n": 90, "bm25": 0.64, "rrf": 0.73, "fusao": 0.75}
+    },
+    "verbo": {
+      "aprova": {"n": 160, "bm25": 0.62, "rrf": 0.70, "fusao": 0.72},
+      "altera": {"n": 100, "bm25": 0.52, "rrf": 0.61, "fusao": 0.63},
+      "outros": {"n": 150, "bm25": 0.60, "rrf": 0.70, "fusao": 0.72}
+    },
+    "ocr": {
+      "com": {"n": 90, "bm25": 0.48, "rrf": 0.57, "fusao": 0.59},
+      "sem": {"n": 320, "bm25": 0.62, "rrf": 0.71, "fusao": 0.73}
+    }
+  },
+  "fusao": {
+    "modelo": "regressao_logistica",
+    "coeficientes": {"rpos_bm25": 1.8, "rpos_vetor_gemma300": 2.1, "conselho_bate": 0.4},
+    "importancia": {"rpos_bm25": 0.05, "rpos_vetor_gemma300": 0.07, "conselho_bate": 0.01}
+  },
+  "llm": {
+    "sonnet": {"modelo": "modelo-de-exemplo", "servico": {"nome": "serviço de exemplo"}, "n": 300, "falhas": 6,
+               "concordancia_da_entrada": 0.98},
+    "local": {"modelo": "modelo-local-de-exemplo", "servico": {"nome": "serviço local de exemplo", "temperature": 0},
+              "n": 300, "falhas": 9, "concordancia_da_entrada": 0.98}
+  },
+  "custos": {
+    "etapas_segundos": {"tfidf": 4.1, "bm25": 41.0, "rrf": 0.4, "fusao": 12.3},
+    "segundos_por_consulta": {"tfidf": 0.002, "bm25": 0.05, "vetor_gemma300": 0.02, "vetor_e5_800": 0.06, "rrf": 0.07,
+                              "fusao": 0.08, "llm_sonnet": 3.5, "llm_local": 6.0},
+    "placa": {"equipamento": "placa de exemplo", "segundos": {"vetor_gemma300": 300.0, "vetor_e5_800": 900.0}},
+    "llm": {
+      "sonnet": {"tokens_entrada": 600000, "tokens_saida": 9000, "segundos": 1050.0, "falhas": 6, "custo_usd": 1.95,
+                 "tokens_de_raciocinio": 4500},
+      "local": {"tokens_entrada": 620000, "tokens_saida": 9600, "segundos": 1800.0, "falhas": 9}
+    },
+    "total_segundos": 450.0
+  },
+  "nao_medidos": [
+    {"o_que": "vetor_gemma300 na condição dispositivo_sem_ementa", "motivo": "não há cache dessa condição"},
+    {"o_que": "vetor_e5_800 na condição dispositivo_sem_ementa", "motivo": "não há cache dessa condição"}
+  ]
+}
