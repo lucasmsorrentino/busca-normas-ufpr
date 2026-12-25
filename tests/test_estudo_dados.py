@@ -162,7 +162,7 @@ def test_gravar_json_ordena_as_chaves_e_guarda_o_acento(tmp_path):
 # -- insumos e contagens -------------------------------------------------------------------------------------------
 def test_insumos_sao_o_sha256_da_tabela_e_dos_textos():
     assert dados.insumos(MINIMO) == {
-        "atos.csv": "88833ff8e807d3e245e392975ff601dcbe3d20a91c6d743bc2bf29563fcde30b",
+        "atos.csv": "a46bda2826ccd3dc4e358268fb25bd2e509ac9b1038e2cf5af354f8b74fe114e",
         "textos.jsonl.gz": "667fdef228cd83c30481ae2c654092c8ba315e6f536c07de34a60361b9f413af"}
 
 
@@ -1402,3 +1402,160 @@ def test_corte_e_vazamento_na_beirada_do_contrato_passam(exemplo, muda):
 def test_resultados_com_qualquer_forma_errada_dao_problemas_e_nao_uma_excecao(exemplo, chave, valor):
     problemas = dados.validar_resultados(exemplo | {chave: valor})
     assert problemas and all(isinstance(problema, str) and "\n" not in problema for problema in problemas)
+
+
+# -- o endereço, as omissões e o número de pessoa ------------------------------------------------------------------
+def test_o_ato_individual_da_fixture_nao_tem_endereco():
+    assert {a["id"]: a["url_pdf"] for a in dados.ler_atos(MINIMO)}[INDIVIDUAL] == ""
+
+
+def test_ato_geral_sem_endereco(retrato):
+    _trocar_na_tabela(retrato, ESTAGIO_1997, "https://soc.ufpr.br/exemplo/resolucao-37-97-cepe.pdf", "")
+    _um_problema(retrato, "atos.csv", ESTAGIO_1997, "url_pdf")
+
+
+def test_ato_individual_com_endereco(retrato):
+    _trocar_na_tabela(retrato, INDIVIDUAL, "2014-09-02,,,", "2014-09-02,,https://soc.ufpr.br/exemplo/fulano.pdf,")
+    _um_problema(retrato, "atos.csv", INDIVIDUAL, "individual", "url_pdf")
+    assert "fulano" not in dados.validar_dados(retrato)[0]
+
+
+def _mudar_manifesto(pasta, mudar):
+    manifesto = json.loads((pasta / "manifesto.json").read_text(encoding="utf-8"))
+    mudar(manifesto)
+    _escrever_json(pasta / "manifesto.json", manifesto)
+
+
+@pytest.mark.parametrize("chave", ["omitidos", "individuais_por_lista"])
+def test_manifesto_sem_chave_das_omissoes_ou_da_lista(retrato, chave):
+    _mudar_manifesto(retrato, lambda m: m.pop(chave))
+    _um_problema(retrato, "manifesto.json", "falta", chave)
+
+
+@pytest.mark.parametrize("chave, valor", [
+    ("omitidos", 0), ("omitidos", [0, 0, 0]), ("individuais_por_lista", "0"), ("individuais_por_lista", True),
+    ("individuais_por_lista", 1.0)], ids=str)
+def test_manifesto_com_chave_das_omissoes_ou_da_lista_de_outro_tipo(retrato, chave, valor):
+    _mudar_manifesto(retrato, lambda m: m.update({chave: valor}))
+    _um_problema(retrato, "manifesto.json", chave)
+
+
+@pytest.mark.parametrize("campo", ["cpf", "siape", "email", "atos"])
+def test_omitidos_sem_uma_das_contagens(retrato, campo):
+    _mudar_manifesto(retrato, lambda m: m["omitidos"].pop(campo))
+    _um_problema(retrato, "manifesto.json", "omitidos", f"falta {campo}")
+
+
+@pytest.mark.parametrize("campo", ["cpf", "siape", "email", "atos"])
+@pytest.mark.parametrize("valor", [-1, 1.0, "1", True, None], ids=repr)
+def test_omitidos_com_contagem_que_nao_e_inteiro_nao_negativo(retrato, campo, valor):
+    _mudar_manifesto(retrato, lambda m: m["omitidos"].update({campo: valor}))
+    _um_problema(retrato, "manifesto.json", "omitidos", campo)
+
+
+def test_omitidos_com_contagens_maiores_que_zero_passa(retrato):
+    _mudar_manifesto(retrato, lambda m: m.update(omitidos={"cpf": 3, "siape": 2, "email": 5, "atos": 4}, individuais_por_lista=1))
+    assert dados.validar_dados(retrato) == []
+
+
+def cpf():
+    """Um CPF de verificadores certos, montado na hora: nenhum fica escrito no arquivo.
+
+    Feito à mão para a base 000000001: a primeira soma é 1×2 = 2, resto 2, dígito 9; a segunda é 1×3 + 9×2 = 21,
+    resto 10, dígito 1. Resto 0 ou 1 dá dígito 0.
+    """
+    digitos = "123456789"
+    for _ in range(2):
+        resto = sum(int(d) * peso for d, peso in zip(digitos, range(len(digitos) + 1, 1, -1))) % 11
+        digitos += str(0 if resto < 2 else 11 - resto)
+    return digitos
+
+
+NUMEROS = {"cpf": (f"CPF {cpf()}", cpf()), "siape": ("SIAPE 1234567", "1234567")}
+
+
+def _recusado_sem_dizer(pasta, arquivo, id_, o_que, *segredos):
+    """Há um problema, e um só, que diz `o_que` do ato no arquivo, e nenhum repete um dos `segredos`."""
+    problemas = dados.validar_dados(pasta)
+    achados = [p for p in problemas if o_que in p]
+    assert len(achados) == 1 and arquivo in achados[0] and id_ in achados[0], problemas
+    assert all(segredo not in p for p in problemas for segredo in segredos), problemas
+
+
+def _recusado_sem_dizer_o_numero(pasta, arquivo, id_, numero):
+    _recusado_sem_dizer(pasta, arquivo, id_, "número de CPF ou SIAPE", numero)
+    assert not [p for p in dados.validar_dados(pasta) if "e-mail" in p]
+
+
+@pytest.mark.parametrize("tipo", NUMEROS)
+def test_numero_de_pessoa_na_ementa_e_recusado(retrato, tipo):
+    escrito, numero = NUMEROS[tipo]
+    _trocar_na_tabela(retrato, ESTAGIO_1997, "Fixa normas", f"Fixa normas do {escrito}")
+    _recusado_sem_dizer_o_numero(retrato, "atos.csv", ESTAGIO_1997, numero)
+
+
+@pytest.mark.parametrize("tipo", NUMEROS)
+def test_numero_de_pessoa_no_titulo_e_recusado(retrato, tipo):
+    escrito, numero = NUMEROS[tipo]
+    _trocar_na_tabela(retrato, INDIVIDUAL, "Resolução nº 21/14-COUN", f"Resolução do {escrito}")
+    _recusado_sem_dizer_o_numero(retrato, "atos.csv", INDIVIDUAL, numero)
+
+
+@pytest.mark.parametrize("tipo", NUMEROS)
+def test_numero_de_pessoa_no_texto_e_recusado(retrato, tipo):
+    escrito, numero = NUMEROS[tipo]
+    _trocar_textos(retrato, lambda linhas: [
+        x | {"texto": f"{x['texto']} {escrito}"} if x["id"] == ESTAGIO_1997 else x for x in linhas])
+    _recusado_sem_dizer_o_numero(retrato, "textos.jsonl.gz", ESTAGIO_1997, numero)
+
+
+def test_numero_de_pessoa_na_linha_repetida_de_um_texto_tambem_e_recusado(retrato):
+    escrito, numero = NUMEROS["siape"]
+    _trocar_textos(retrato, lambda linhas: [{"id": ESTAGIO_1997, "texto": escrito}, *linhas])
+    _recusado_sem_dizer_o_numero(retrato, "textos.jsonl.gz", ESTAGIO_1997, numero)
+
+
+def test_texto_com_a_marca_no_lugar_do_numero_passa(retrato):
+    trocado = "CPF [omitido] e SIAPE [omitido]."
+    _trocar_textos(retrato, lambda linhas: [
+        x | {"texto": f"{x['texto']}\n{trocado}"} if x["id"] == ESTAGIO_1997 else x for x in linhas])
+    _trocar_na_tabela(retrato, ESTAGIO_1997, ",407,", f",{407 + 1 + len(trocado)},")
+    assert dados.validar_dados(retrato) == []
+
+
+# Montado na hora: nenhum e-mail fica escrito no arquivo.
+LOCAL, DOMINIO = "beltrano.souza", "provedor.exemplo.org"
+DE_FORA = LOCAL + "@" + DOMINIO
+DA_CASA = "secretaria" + "@" + "inf.ufpr.br"
+NO_ATO = {
+    "ementa": (ESTAGIO_1997, "atos.csv", lambda pasta, escrito: _trocar_na_tabela(
+        pasta, ESTAGIO_1997, "Fixa normas", f"Fixa normas de {escrito}")),
+    "titulo": (INDIVIDUAL, "atos.csv", lambda pasta, escrito: _trocar_na_tabela(
+        pasta, INDIVIDUAL, "Resolução nº 21/14-COUN", f"Resolução de {escrito}")),
+    "texto": (ESTAGIO_1997, "textos.jsonl.gz", lambda pasta, escrito: _trocar_textos(pasta, lambda linhas: [
+        x | {"texto": f"{x['texto']} {escrito}"} if x["id"] == ESTAGIO_1997 else x for x in linhas])),
+}
+
+
+@pytest.mark.parametrize("sinal", ["@", "&"])
+@pytest.mark.parametrize("onde", NO_ATO)
+def test_email_de_fora_e_recusado_sem_a_mensagem_dizer_o_endereco(retrato, onde, sinal):
+    id_, arquivo, estragar = NO_ATO[onde]
+    estragar(retrato, LOCAL + sinal + DOMINIO)
+    _recusado_sem_dizer(retrato, arquivo, id_, "e-mail de fora da universidade", LOCAL, DOMINIO)
+    assert not [p for p in dados.validar_dados(retrato) if "CPF" in p]
+
+
+@pytest.mark.parametrize("onde", NO_ATO)
+def test_email_da_universidade_passa(retrato, onde):
+    _, _, estragar = NO_ATO[onde]
+    estragar(retrato, DA_CASA)
+    # O texto que cresce deixa de bater com `caracteres`, e só isso pode ser acusado.
+    assert [p for p in dados.validar_dados(retrato) if "caracteres" not in p] == []
+
+
+def test_numero_e_email_no_mesmo_texto_sao_dois_problemas(retrato):
+    id_, arquivo, estragar = NO_ATO["texto"]
+    estragar(retrato, f"SIAPE 1234567, {DE_FORA}")
+    _recusado_sem_dizer(retrato, arquivo, id_, "número de CPF ou SIAPE", "1234567", LOCAL, DOMINIO)
+    _recusado_sem_dizer(retrato, arquivo, id_, "e-mail de fora da universidade", "1234567", LOCAL, DOMINIO)

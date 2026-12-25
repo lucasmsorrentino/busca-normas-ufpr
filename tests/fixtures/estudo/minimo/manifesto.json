@@ -1,9 +1,9 @@
 {
   "arquivos": {
     "atos.csv": {
-      "bytes": 2592,
+      "bytes": 2540,
       "linhas": 8,
-      "sha256": "88833ff8e807d3e245e392975ff601dcbe3d20a91c6d743bc2bf29563fcde30b"
+      "sha256": "a46bda2826ccd3dc4e358268fb25bd2e509ac9b1038e2cf5af354f8b74fe114e"
     },
     "textos.jsonl.gz": {
       "bytes": 1054,
@@ -31,5 +31,12 @@
     }
   },
   "fonte": "https://soc.ufpr.br/",
+  "individuais_por_lista": 0,
+  "omitidos": {
+    "atos": 0,
+    "cpf": 0,
+    "email": 0,
+    "siape": 0
+  },
   "paginas_da_listagem": 1
 }

@@ -21,8 +21,13 @@ vez, no primeiro motivo que se aplica.
 
 {{< include _gerado/populacao.md >}}
 
-Um ato de efeito individual decide o caso de uma pessoa, por exemplo um recurso. Dele ficam o título, a data e o endereço,
-sem a ementa e sem o texto, que não são republicados.
+Um ato de efeito individual decide o caso de uma pessoa, por exemplo um recurso. Dele ficam o título e a data, sem a
+ementa, o endereço e o texto, que não são republicados.
+
+Sobre dados pessoais: o número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto, trocados
+pela marca `[omitido]`. Os atos individuais que a regra da ementa não pega estão numa lista publicada com o código
+(`src/estudo/individuais.txt`). Ficam o nome que aparece em ato oficial de efeito geral, o e-mail da universidade e o
+telefone institucional.
 
 {{< include _gerado/figura_populacao.md >}}
 

@@ -47,6 +47,13 @@ Ao montar a tabela, o título, a ementa e o texto são compostos (Unicode NFC). 
 PDF contam como um ato só, e o número das que saíram vai publicado no manifesto. A montagem só aceita a coleta inteira, e
 para se o programa de OCR falhar, para nenhum ato sair da população por causa do computador.
 
+O número de CPF, a matrícula SIAPE e o e-mail de fora da universidade saem do texto antes de qualquer conta, trocados pela
+marca `[omitido]`: o rótulo e o resto da frase ficam, e o manifesto conta as trocas. Conta como CPF o número na forma com
+pontos e hífen, os onze dígitos seguidos com os dois dígitos verificadores certos e os onze dígitos que vêm logo depois do
+rótulo «CPF»; como SIAPE, o número de 5 a 9 dígitos que vem logo depois do rótulo «SIAPE»; e como e-mail de fora, o
+endereço, com arroba ou com «&» no lugar dela, cujo domínio não é o da universidade. O título e a ementa não são trocados, e o
+retrato em que sobra um desses dados, neles ou num texto, não passa na conferência.
+
 A **população** são os atos com texto extraído (`situacao = ok`), de efeito geral (`efeito = geral`) e com ementa de cinco
 palavras ou mais. Cada ato fora dela é contado uma vez, no primeiro motivo que se aplica, nesta ordem: `individual`,
 `sem_ementa`, `ementa_curta`, `sem_pdf`, `ilegivel` e `sem_texto`. É a ordem em que o dado chega: a listagem, o download
@@ -54,7 +61,7 @@ e a extração. `individual` vem na frente porque a tabela pública esvazia a em
 
 | Motivo | O que quer dizer |
 |---|---|
-| `individual` | ato de efeito individual |
+| `individual` | ato de efeito individual, pela regra da ementa ou pela lista |
 | `sem_ementa` | a listagem não traz ementa |
 | `ementa_curta` | ementa com menos de cinco palavras |
 | `sem_pdf` | o PDF não foi baixado |
@@ -68,8 +75,8 @@ Um ato é de efeito individual quando a ementa fala em «recurso», «interposto
 tratamento seguido de nome próprio. Os tratamentos, em qualquer caixa, são Prof., Profa., Professor, Professora, Servidor,
 Servidora, Aluno, Aluna, Discente, Docente, Conselheiro, Conselheira, Senhor, Senhora, Dr., Dra., Sr. e Sra., no singular
 e no plural, e ainda «Prof.ª», «Dr.ª» e «Sr.ª». Esses atos decidem o caso de uma pessoa e não são republicados: deles
-ficam o título, a data e o endereço, sem a ementa e sem o texto. A regra é simples de propósito e pode pegar ato que não é
-individual.
+ficam o título e a data; a ementa e o endereço do PDF saem vazios, e o texto não é republicado. O endereço sai porque o
+nome do arquivo às vezes repete a ementa. A regra é simples de propósito e pode pegar ato que não é individual.
 
 A ementa é composta (Unicode NFC) antes da regra. O nome abre por palavra de inicial maiúscula e tem duas ou mais palavras
 assim, e o que está ligado por hífen ou apóstrofo é uma palavra só. As partículas `de`, `da`, `do`, `dos`, `das` e `e` só
@@ -89,15 +96,17 @@ A regra tem dois erros conhecidos:
   prévia, nos 1.488 atos que o sistema já indexava, 108 saem como individuais (51 pelas palavras da regra e 57 só pelo
   tratamento seguido de nome), e em 9 desses 57 o que vem depois do tratamento é cargo ou sigla.
 - **Para o lado de publicar:** o nome de pessoa sem tratamento antes a regra não pega. Uma varredura por prenome conta esses
-  casos antes de os dados serem publicados.
+  casos antes de os dados serem publicados, e o que ela acha se decide um a um e entra numa lista publicada com o código
+  (`src/estudo/individuais.txt`), que também marca o ato como individual. A varredura só conhece cerca de 250 prenomes.
 
 ## A tarefa e de onde vem o gabarito
 
 - **Consulta:** a ementa de um ato, como a SOC a publica, sem reescrita, menos a anotação de situação. A anotação é o
   parêntese que fecha a ementa (depois dele, só espaço, ponto ou ponto e vírgula), sem outro parêntese dentro, e que começa
   por um particípio seguido de «pelo», «pela», «pelos» ou «pelas», com ou sem um advérbio terminado em «mente» entre os
-  dois: «(alterada pela Resolução ...)», «(revogada pela ...)». Duas anotações seguidas saem as duas. Nenhuma consulta é
-  escrita por pessoa ou por modelo para o estudo. Cada ato da população dá uma consulta.
+  dois: «(alterada pela Resolução ...)», «(revogada pela ...)». Conta como particípio a palavra terminada em «do», «da»,
+  «to», «ta», «so» ou «sa», no singular ou no plural, em qualquer caixa. Duas anotações seguidas saem as duas. Nenhuma
+  consulta é escrita por pessoa ou por modelo para o estudo. Cada ato da população dá uma consulta.
 - **Resposta certa:** todos os atos da população cuja consulta normalizada é igual. A normalização (minúsculas, sem acento,
   só letras e números, espaços únicos) vale só para decidir quem é relevante e para a partição. A busca recebe a consulta
   sem normalizar.
@@ -209,7 +218,8 @@ Reciprocal rank fusion com `k = 60` sobre o `bm25` e o `vetor_gemma300`: a pontu
 ### Fusão aprendida (`fusao`)
 
 Para cada consulta, a união dos 20 primeiros atos de cada ranking de entrada vira uma tabela de pares (consulta, ato). Os
-rankings de entrada são os dos métodos anteriores disponíveis na condição `dispositivo`. O rótulo do par diz se o ato é
+rankings de entrada são, dos que existem na condição `dispositivo`, os do `tfidf`, do `bm25`, do `vetor_gemma300`,
+do `vetor_e5_800` e do `rrf`. O `acaso` e os braços do reordenamento não entram. O rótulo do par diz se o ato é
 relevante. As colunas são:
 
 - de cada ranking de entrada: `pont_<nome>` (a pontuação), `rpos_<nome>` (1 sobre a posição) e `fora_<nome>` (o ato não está
@@ -221,7 +231,8 @@ relevante. As colunas são:
   número de uma norma não conta. A sigla antiga «CA» não conta em lugar nenhum, nem no número de uma norma, porque a
   chave da norma do projeto não a reconhece;
 - `consulta_cita_norma` e `cita_mesma_norma` (a consulta cita uma norma, e o texto do ato cita a mesma);
-- `ano_nao_anterior` (o ano do ato não é anterior ao da norma que a consulta cita).
+- `ano_nao_anterior` (o ano do ato não é anterior ao da norma que a consulta cita, a mais recente se forem várias;
+  vale 1 quando a consulta não cita norma e quando o ato não tem ano).
 
 Nenhuma coluna lê a ementa do ato candidato, e do título dele entram só o conselho e o ano.
 
@@ -384,3 +395,20 @@ silêncio.
     texto dela, a proporção de letras, e não por resultado de busca;
   - motivos de exclusão: o PDF cortado, sem a marca do fim, passa a contar como `ilegivel`. Motivo: o arquivo daquela norma
     estava cortado, e um PDF assim era lido como `ok`, com texto ilegível.
+- 25/12/2026, quinta revisão do dia, feita depois da coleta dos dados e antes de qualquer ranking do estudo. Nenhum método,
+  hipótese, métrica, partição ou condição mudou. O motivo é dado pessoal, e não resultado de busca, e a população perde 14
+  atos. Mudou o seguinte:
+  - CPF, SIAPE e e-mail de fora da universidade: saem do texto, trocados pela marca `[omitido]`, pela regra da seção dos
+    dados. Motivo: a conferência da coleta achou 2 números de CPF e 1 e-mail particular no texto de um ato e 2 matrículas
+    SIAPE no de outro;
+  - atos individuais: uma lista publicada com o código marca os que a regra da ementa não pega, e são esses os 14 atos que
+    saem da população. Motivo: eles tratam de pessoa nomeada sem tratamento antes do nome;
+  - endereço: o ato individual passa a sair da tabela também sem o endereço do PDF. Motivo: o nome do arquivo às vezes
+    repete a ementa, com o nome da pessoa.
+- 25/12/2026, sexta revisão do dia, feita depois da coleta dos dados e antes de qualquer ranking do estudo. Nenhum método,
+  hipótese, métrica, partição ou condição mudou, e o código também não. O texto passa a dizer três coisas que o código
+  publicado antes da coleta já fazia, achadas por uma segunda leitura do código por outro modelo. Mudou o seguinte:
+  - consulta: o texto diz o que conta como particípio (a palavra terminada em «do», «da», «to», «ta», «so» ou «sa»);
+  - fusão aprendida: o texto diz quais rankings entram, e que o `acaso` e os braços do reordenamento não entram;
+  - fusão aprendida, `ano_nao_anterior`: o texto diz que vale o ano da norma mais recente, se a consulta cita várias,
+    e que a coluna vale 1 quando a consulta não cita norma e quando o ato não tem ano.

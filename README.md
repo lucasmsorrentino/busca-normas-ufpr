@@ -33,7 +33,8 @@ código deste repositório, com o texto extraído de cada PDF e reconhecimento d
 texto ou com ela embaralhada. Nenhum dado é sintético ou fabricado.
 
 São atos oficiais, que a Lei 9.610/1998 (art. 8º, IV) deixa fora da proteção autoral; o código é MIT. Ato de efeito
-individual, que decide o caso de uma pessoa, não é republicado: ficam o título, a data e o endereço na fonte.
+individual, que decide o caso de uma pessoa, não é republicado: ficam o título e a data. O número de CPF, a
+matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto dos atos.
 
 A fonte, a data de obtenção, a licença e o significado de cada variável estão em [`data/LEIAME.md`](data/LEIAME.md).
 

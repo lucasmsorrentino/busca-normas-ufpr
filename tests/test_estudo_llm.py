@@ -62,7 +62,7 @@ def _ato(id_, ementa):
         "id": id_, "titulo": f"Título de {id_}", "conselho": "CEPE", "tipo": "resolucao", "ano": 2001,
         "data_publicacao": "2001-05-02", "ementa": ementa, "bytes_pdf": 1, "paginas": 1, "paginas_ocr": 0,
         "caracteres": len(texto), "inicio_dispositivo": len(texto) - len(_dispositivo(id_)), "corte": "resolve",
-        "situacao": "ok", "efeito": "geral"}
+        "url_pdf": f"https://soc.ufpr.br/exemplo/{id_}.pdf", "situacao": "ok", "efeito": "geral"}
     return ato, texto
 
 
@@ -73,6 +73,7 @@ def _gravar_retrato(pasta, ementas):
     dados.gravar_textos(pasta, {id_: texto for id_, (_, texto) in pares.items()})
     dados.gravar_manifesto(pasta, {
         "coletado_em": "2026-12-25T00:00:00", "fonte": "https://soc.ufpr.br/", "paginas_da_listagem": 1, "commit": "x",
+        "omitidos": {"cpf": 0, "siape": 0, "email": 0, "atos": 0}, "individuais_por_lista": 0,
         "contagens": dados.contar_atos(dados.ler_atos(pasta)), "arquivos": dados.descrever_arquivos(pasta)})
 
 

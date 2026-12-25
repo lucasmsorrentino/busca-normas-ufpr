@@ -13,7 +13,8 @@ title: "Limitações"
 - **Um gabarito por consulta.** Só os atos de ementa igual contam como certos: outro ato do mesmo assunto conta como erro.
   Ementas quase iguais, como as que só dizem que alteram outra resolução, são difíceis de distinguir.
 - **Atos sem texto ficam de fora**, e o texto que veio por OCR tem erros.
-- **Atos de efeito individual ficam de fora**, por uma regra simples, que pode errar para os dois lados.
+- **Atos de efeito individual ficam de fora**, por uma regra simples, que ganhou uma lista feita à mão. As duas podem
+  errar.
 - **A medida é por ato**, e não pelo artigo que responde.
 - **Reordenar os dez primeiros tem teto:** o LLM não acha o ato que a busca deixou fora dos dez.
 - **Dois modelos de vetor e dois modelos de linguagem.** O que se mede não vale para os outros.
@@ -46,8 +47,11 @@ A ESCREVER DEPOIS DOS RESULTADOS
 ## Ética
 
 Os atos vêm de uma listagem pública. Os de efeito individual decidem o caso de uma pessoa: o fato de estarem na internet
-não é motivo para republicá-los num repositório, fáceis de baixar e de cruzar. Deles ficam só o título, a data e o
-endereço na fonte.
+não é motivo para republicá-los num repositório, fáceis de baixar e de cruzar. Deles ficam só o título e a data.
+
+O número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto por uma regra de forma, que não
+pega o que não tem a forma dela. O nome de pessoa que aparece no texto de um ato de efeito geral fica, porque o ato é
+oficial e público.
 
 ## Próximos passos
 

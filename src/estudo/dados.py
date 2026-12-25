@@ -9,12 +9,18 @@ O retrato público, numa pasta (`data/publico`, ou a de `ESTUDO_DADOS`):
   letra maiúscula. As colunas de `INTEIRAS` são números inteiros. O `ano` fica vazio quando o título não traz a chave da
   norma, e as medidas do PDF e do texto podem ficar vazias quando a `situacao` não é `ok`. O `inicio_dispositivo` não
   passa de `caracteres`, que é o tamanho do texto do ato em `textos.jsonl.gz`, quando ele está lá. As colunas de
-  `DOMINIOS` só aceitam os valores listados lá: `corte` é `nenhum`, e não vazio, no ato sem texto;
+  `DOMINIOS` só aceitam os valores listados lá: `corte` é `nenhum`, e não vazio, no ato sem texto. O `url_pdf` fica
+  vazio no ato de efeito individual, e só nele;
 - `textos.jsonl.gz`: `id` e `texto` de cada ato com `situacao` `ok` e `efeito` `geral`, e de nenhum outro. Ato de efeito
-  individual fica sem ementa na tabela e sem texto aqui;
+  individual fica sem ementa e sem endereço na tabela e sem texto aqui;
 - `manifesto.json`: `coletado_em` (data e hora ISO, com o «T» entre as duas), `fonte` (o endereço),
-  `paginas_da_listagem` (número inteiro), `commit`, `contagens` (a saída de `contar_atos`) e `arquivos` (a saída de
-  `descrever_arquivos`). Pode ter outras chaves.
+  `paginas_da_listagem` (número inteiro), `commit`, `contagens` (a saída de `contar_atos`), `arquivos` (a saída de
+  `descrever_arquivos`), `omitidos` (as trocas de `cpf`, de `siape` e de `email` e os `atos` com alguma, quatro inteiros
+  não negativos) e `individuais_por_lista` (número inteiro). Pode ter outras chaves.
+
+O retrato não tem número de CPF, matrícula SIAPE nem e-mail de fora da universidade: o título e a ementa de `atos.csv` e
+os textos passam pelo detector de `estudo.omitir`, e o que ele acha é defeito. A mensagem diz o arquivo, o `id` e o que
+foi achado, nunca o número ou o endereço.
 
 Os caches ficam em `cache/`, dentro do retrato. Cada um tem ao lado uma ficha, com o mesmo nome e o final `.json`:
 
@@ -84,6 +90,8 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from datetime import date, datetime
 from pathlib import Path
 
+from estudo.omitir import omitir
+
 COLUNAS_DOS_ATOS = (
     "id", "titulo", "conselho", "tipo", "numero", "sufixo", "ano", "data_publicacao", "ementa", "url_pdf", "sha256_pdf",
     "bytes_pdf", "paginas", "paginas_ocr", "caracteres", "inicio_dispositivo", "corte", "situacao", "efeito")
@@ -121,7 +129,11 @@ BRACOS_DO_LLM = ("sonnet", "local")
 PROMPT_DO_LLM = Path(__file__).resolve().parent / "prompts" / "reordenar.txt"
 
 CHAVES_DO_MANIFESTO = {
-    "coletado_em": str, "fonte": str, "paginas_da_listagem": int, "commit": str, "contagens": dict, "arquivos": dict}
+    "coletado_em": str, "fonte": str, "paginas_da_listagem": int, "commit": str, "contagens": dict, "arquivos": dict,
+    "omitidos": dict, "individuais_por_lista": int}
+CONTAGENS_DOS_OMITIDOS = ("cpf", "siape", "email", "atos")
+# O que a validação diz ter achado, e os tipos do detector que cada dizer junta.
+DADOS_DE_PESSOA = (("número de CPF ou SIAPE", ("cpf", "siape")), ("e-mail de fora da universidade", ("email",)))
 CHAVES_DO_CACHE_DENSO = {"insumos": dict, "sha256_trechos": str}
 CHAVES_DO_CACHE_LLM = {
     "insumos": dict, "sha256_prompt": str, "metodo_de_entrada": str, "braco": str, "modelo": str, "servico": dict}
@@ -398,6 +410,12 @@ def _numerar(linhas: Iterable[Iterable[str]]) -> Iterator[int]:
         numero += 1 + sum(campo.count("\n") for campo in campos)
 
 
+def _dados_de_pessoa(texto: str) -> list[str]:
+    """O que o detector da montagem acha no texto, dito sem o valor."""
+    achados = omitir(texto)[1]
+    return [o_que for o_que, tipos in DADOS_DE_PESSOA if any(achados[tipo] for tipo in tipos)]
+
+
 def _problemas_do_ato(ato: Mapping[str, str]) -> list[str]:
     """Os defeitos de uma linha da tabela, com os valores ainda em texto."""
     problemas = [] if ato["id"] else ["o id está vazio"]
@@ -417,8 +435,14 @@ def _problemas_do_ato(ato: Mapping[str, str]) -> list[str]:
     for coluna, aceitos in DOMINIOS.items():
         if ato[coluna] not in aceitos:
             problemas.append(f"{coluna} fora do domínio: {ato[coluna]!r}")
-    if ato["efeito"] == "individual" and ato["ementa"]:
-        problemas.append("é de efeito individual e está com a ementa")
+    if ato["efeito"] == "individual":
+        problemas += [f"é de efeito individual e está com {nome}"
+                      for coluna, nome in (("ementa", "a ementa"), ("url_pdf", "o url_pdf")) if ato[coluna]]
+    elif not ato["url_pdf"]:
+        problemas.append("o url_pdf está vazio, e o ato não é de efeito individual")
+    # A mensagem não repete o que achou: ela pode ir para um registro público.
+    problemas += [f"{nome} tem {o_que}" for coluna, nome in (("titulo", "o título"), ("ementa", "a ementa"))
+                  for o_que in _dados_de_pessoa(ato[coluna])]
     return problemas
 
 
@@ -460,6 +484,7 @@ def _conferir_textos(problemas: list[str], pasta: Path, atos: list[dict[str, str
         return
     vezes = Counter(id_ for id_, _ in pares)
     problemas += [f"{TEXTOS}: ato {id_}: id repetido" for id_, n in vezes.items() if n > 1]
+    problemas += [f"{TEXTOS}: ato {id_}: o texto tem {o_que}" for id_, texto in pares for o_que in _dados_de_pessoa(texto)]
     if atos is None:
         return
     textos, por_id = dict(pares), {ato["id"]: ato for ato in atos}
@@ -500,6 +525,9 @@ def _conferir_manifesto(problemas: list[str], pasta: Path, atos: list[dict[str, 
     problemas += _conferir_chaves(MANIFESTO, manifesto, CHAVES_DO_MANIFESTO)
     if isinstance(coletado := manifesto.get("coletado_em"), str) and not _e_data_e_hora(coletado):
         problemas.append(f"{MANIFESTO}: a chave coletado_em não é uma data e hora ISO: {coletado!r}")
+    if isinstance(omitidos := manifesto.get("omitidos"), dict):
+        problemas += _conferir_campos(f"{MANIFESTO}: omitidos", omitidos,
+                                      dict.fromkeys(CONTAGENS_DOS_OMITIDOS, _CONTAGEM))
     if atos is not None and isinstance(contagens := manifesto.get("contagens"), dict):
         for coluna, certa in contar_atos(atos).items():
             anotada = contagens.get(coluna)

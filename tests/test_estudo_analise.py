@@ -87,12 +87,13 @@ def linha(id_, ementa, ocr=0, cabecalho=0, texto="", **mudancas):
     """Uma linha de `atos.csv`. O conselho e o ano saem do id; o ato sem chave não tem nenhum dos dois."""
     partes = id_.split("-")
     com_chave = len(partes) == 4
+    endereco = "" if mudancas.get("efeito") == "individual" else f"https://soc.ufpr.br/exemplo/{id_}.pdf"
     return dict.fromkeys(dados.COLUNAS_DOS_ATOS, "") | {
         "id": id_, "titulo": f"Título de {id_}", "conselho": partes[0].upper() if com_chave else "",
         "tipo": "resolucao" if com_chave else "outro", "ano": int(partes[3]) if com_chave else "",
         "data_publicacao": f"{partes[3]}-05-02" if com_chave else "2019-05-02", "ementa": ementa, "bytes_pdf": 1,
         "paginas": 3, "paginas_ocr": ocr, "caracteres": len(texto), "inicio_dispositivo": cabecalho, "corte": "resolve",
-        "situacao": "ok", "efeito": "geral"} | mudancas
+        "url_pdf": endereco, "situacao": "ok", "efeito": "geral"} | mudancas
 
 
 def gravar_retrato(pasta, ementas=None, dispositivos=None, atos=ATOS):
@@ -114,6 +115,7 @@ def gravar_retrato(pasta, ementas=None, dispositivos=None, atos=ATOS):
     dados.gravar_textos(pasta, textos)
     dados.gravar_manifesto(pasta, {
         "coletado_em": "2026-12-25T00:00:00", "fonte": "https://soc.ufpr.br/", "paginas_da_listagem": 1, "commit": "x",
+        "omitidos": {"cpf": 0, "siape": 0, "email": 0, "atos": 0}, "individuais_por_lista": 0,
         "contagens": dados.contar_atos(dados.ler_atos(pasta)), "arquivos": dados.descrever_arquivos(pasta)})
     return pasta
 
