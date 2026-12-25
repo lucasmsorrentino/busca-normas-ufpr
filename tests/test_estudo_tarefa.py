@@ -140,6 +140,7 @@ def test_a_anotacao_de_situacao_sai_do_fim_da_ementa(ementa, consulta, anotacao)
             "Altera a norma (alterada pela Resolução nº 2/02) e dá outras providências.", id="no meio da ementa"),
         pytest.param("Cria o curso (alterada pela Resolução nº 1/01 (anexo))", id="parêntese dentro"),
         pytest.param("Cria o curso (alterada pela Resolução nº 1/01): anexo", id="texto depois"),
+        pytest.param("Cria o curso (alterada pela Resolução nº 1/01),", id="vírgula depois"),
         pytest.param("  Fixa normas para o estágio.  ", id="sem parêntese"),
         pytest.param("", id="vazia"),
     ],
@@ -282,11 +283,19 @@ def test_as_consultas_de_cada_metade_saem_na_ordem_do_id_com_o_texto_e_o_grupo()
     ]
 
 
-def test_a_consulta_sai_sem_a_anotacao_e_cai_na_metade_do_ato_sem_ela():
+@pytest.mark.parametrize(
+    "anotacao",
+    [
+        # 887b0ef9: a ementa com esta anotação é ímpar, como a consulta (dc316d4f).
+        pytest.param(ANOTACAO, id="a anotação não muda a paridade da ementa"),
+        # f38831ac: a ementa com esta anotação é par e, sozinha, cairia em dev. A consulta, sem ela, segue em dc316d4f.
+        pytest.param("(Alterada pela Resolução nº 90/99-CEPE)", id="a anotação muda a paridade da ementa"),
+    ],
+)
+def test_a_consulta_sai_sem_a_anotacao_e_cai_na_metade_do_ato_sem_ela(anotacao):
     par = [
         ato("coun-resolucao-1-2021", ementa="Fixa normas para o estágio obrigatório nos cursos de graduação."),
-        ato("coun-resolucao-2-2021",
-            ementa=f"Fixa normas para o estágio obrigatório nos cursos de graduação. {ANOTACAO}"),
+        ato("coun-resolucao-2-2021", ementa=f"Fixa normas para o estágio obrigatório nos cursos de graduação. {anotacao}"),
     ]
     consulta = "Fixa normas para o estágio obrigatório nos cursos de graduação."
     grupo = "fixa normas para o estagio obrigatorio nos cursos de graduacao"

@@ -4,6 +4,7 @@ from fractions import Fraction
 
 import numpy as np
 import pytest
+from sklearn.inspection import permutation_importance
 from threadpoolctl import threadpool_limits
 
 from estudo.fusao import Tabela, escolher_modelo, rank_fusao, rank_rrf, rotulos, tabela_de_pares
@@ -454,6 +455,16 @@ def test_a_importancia_da_arvore_e_a_da_permutacao(tamanho):
     assert escolha.importancia["log_caracteres_dispositivo"] > 0
     # Coluna constante não muda nada quando embaralhada.
     assert escolha.importancia["palavras_consulta"] == 0.0
+
+
+def test_a_importancia_da_arvore_e_a_da_permutacao_com_a_semente_de_2027(tamanho):
+    tabela, relevantes, escolha = tamanho
+
+    a_mao = permutation_importance(
+        escolha.modelo, tabela.X, rotulos(tabela, relevantes), scoring="neg_log_loss", random_state=2027
+    ).importances_mean
+
+    assert escolha.importancia == pytest.approx(dict(zip(tabela.colunas, a_mao.tolist(), strict=True)))
 
 
 def test_consultas_de_ementa_igual_nao_se_dividem_entre_treino_e_validacao():

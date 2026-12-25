@@ -51,8 +51,10 @@ O número de CPF, a matrícula SIAPE e o e-mail de fora da universidade saem do 
 marca `[omitido]`: o rótulo e o resto da frase ficam, e o manifesto conta as trocas. Conta como CPF o número na forma com
 pontos e hífen, os onze dígitos seguidos com os dois dígitos verificadores certos e os onze dígitos que vêm logo depois do
 rótulo «CPF»; como SIAPE, o número de 5 a 9 dígitos que vem logo depois do rótulo «SIAPE»; e como e-mail de fora, o
-endereço, com arroba ou com «&» no lugar dela, cujo domínio não é o da universidade. O título e a ementa não são trocados, e o
-retrato em que sobra um desses dados, neles ou num texto, não passa na conferência.
+endereço, com arroba ou com «&» no lugar dela, cujo domínio não é o da universidade. Conta também o trecho sem espaço que
+termina no domínio de um provedor de e-mail conhecido, com qualquer sinal no lugar da arroba; a lista está em
+`src/estudo/omitir.py`. O título e a ementa não são trocados, e o retrato em que sobra um desses dados, neles ou num texto,
+não passa na conferência.
 
 A **população** são os atos com texto extraído (`situacao = ok`), de efeito geral (`efeito = geral`) e com ementa de cinco
 palavras ou mais. Cada ato fora dela é contado uma vez, no primeiro motivo que se aplica, nesta ordem: `individual`,
@@ -412,3 +414,9 @@ silêncio.
   - fusão aprendida: o texto diz quais rankings entram, e que o `acaso` e os braços do reordenamento não entram;
   - fusão aprendida, `ano_nao_anterior`: o texto diz que vale o ano da norma mais recente, se a consulta cita várias,
     e que a coluna vale 1 quando a consulta não cita norma e quando o ato não tem ano.
+- 25/12/2026, sétima revisão do dia, feita depois da coleta dos dados e antes de qualquer ranking do estudo. Nenhum método,
+  hipótese, métrica, partição ou condição mudou, e a população não mudou. O motivo é dado pessoal, e não resultado de busca.
+  Mudou o seguinte:
+  - e-mail de fora da universidade: conta também o trecho que termina no domínio de um provedor de e-mail conhecido, com
+    qualquer sinal no lugar da arroba. Motivo: a conferência do retrato remontado achou um segundo e-mail particular, no
+    mesmo ato do primeiro, com a arroba trocada por outros caracteres na camada de texto do PDF.

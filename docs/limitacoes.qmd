@@ -50,8 +50,9 @@ Os atos vêm de uma listagem pública. Os de efeito individual decidem o caso de
 não é motivo para republicá-los num repositório, fáceis de baixar e de cruzar. Deles ficam só o título e a data.
 
 O número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto por uma regra de forma, que não
-pega o que não tem a forma dela. O nome de pessoa que aparece no texto de um ato de efeito geral fica, porque o ato é
-oficial e público.
+pega o que não tem a forma dela. No e-mail escrito com a arroba trocada por outro sinal, a regra só alcança o que termina no
+domínio de um provedor de uma lista finita: o endereço de outro provedor, com a arroba trocada, não seria pego. O nome de
+pessoa que aparece no texto de um ato de efeito geral fica, porque o ato é oficial e público.
 
 ## Próximos passos
 

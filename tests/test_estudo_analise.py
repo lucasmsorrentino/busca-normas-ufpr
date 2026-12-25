@@ -493,6 +493,20 @@ def test_o_rrf_funde_o_bm25_com_o_vetor_do_ar(com_vetores):
     assert set(resultados["cortes"]["ocr"]["com"]) == {"n", "bm25", "rrf", "fusao"}
 
 
+# Os rankings de que a fusão aprendida parte com os dois vetores no cache. O arquivo de resultados é gravado com as
+# chaves em ordem alfabética, e dele não se sabe a ordem das entradas: o que se confere é quais entram.
+ENTRADAS_DA_FUSAO = {"tfidf", "bm25", "vetor_gemma300", "vetor_e5_800", "rrf"}
+
+
+def rankings_da_fusao(resultados):
+    """De que rankings a fusão aprendida partiu: o nome depois de `pont_` em cada coluna de ranking dela."""
+    return {coluna[len("pont_"):] for coluna in resultados["fusao"]["importancia"] if coluna.startswith("pont_")}
+
+
+def test_com_os_dois_vetores_no_cache_a_fusao_aprendida_parte_deles_e_do_tfidf_do_bm25_e_do_rrf(com_vetores):
+    assert rankings_da_fusao(com_vetores[2]) == ENTRADAS_DA_FUSAO
+
+
 def test_a_h2_e_julgada_nas_duas_condicoes(com_vetores):
     _, _, resultados = com_vetores
     no_dispositivo = {"hipotese": "H2", "a": "vetor_gemma300", "b": "vetor_e5_800", "n": 20}
@@ -855,6 +869,10 @@ def test_os_dois_bracos_sao_comparados_com_a_entrada_e_entre_si(com_tudo):
     assert set(resultados["custos"]["llm"]["local"]) == {"tokens_entrada", "tokens_saida", "segundos", "falhas"}
     assert set(fora(resultados)) == {
         "vetor_gemma300 na condição dispositivo_sem_ementa", "vetor_e5_800 na condição dispositivo_sem_ementa"}
+
+
+def test_com_o_cache_do_reordenamento_na_pasta_os_bracos_ficam_fora_da_fusao_aprendida(com_tudo):
+    assert rankings_da_fusao(com_tudo[1]) == ENTRADAS_DA_FUSAO
 
 
 def test_o_reordenamento_so_usa_as_consultas_da_amostra(tmp_path):

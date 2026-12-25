@@ -2,7 +2,7 @@
 
 Nenhum CPF está escrito neste arquivo: o teste o monta na hora, de uma base de nove dígitos, com os dois dígitos
 verificadores calculados por `verificadores`. As matrículas SIAPE são inventadas, e o e-mail também se monta na hora, com
-domínio inventado.
+domínio inventado, ou com o domínio de um provedor conhecido e a arroba trocada por outro sinal.
 """
 
 import time
@@ -277,3 +277,131 @@ def test_o_email_conta_no_trecho_pelo_tamanho_que_tem():
 def test_o_que_sai_do_detector_nao_tem_mais_email_que_ele_ache():
     saiu, _ = omitir(f"{DA_CASA}-{email()} e {email('x', 'a.com')}{email('', 'b.org')}")
     assert omitir(saiu) == (saiu, {"cpf": 0, "siape": 0, "email": 0})
+
+
+# -- o e-mail de fora com a arroba trocada: a forma do provedor --------------------------------------------------------
+# Conta também o trecho sem branco que termina no domínio de um provedor de e-mail conhecido, seja qual for o sinal no
+# lugar da arroba. O endereço se monta na hora, com nome inventado, como os outros.
+PROVEDORES = ("gmail", "googlemail", "hotmail", "outlook", "live", "msn", "yahoo", "ymail", "icloud", "protonmail", "uol",
+              "bol", "terra")
+
+
+def trocado(provedor="gmail", sinal=")a", local="fulano.silva", rotulo=""):
+    """O endereço com a arroba trocada por outro sinal, no domínio de um provedor da lista."""
+    return local + sinal + provedor + ".com" + rotulo
+
+
+@pytest.mark.parametrize("rotulo", ["", ".br", ".pt"], ids=["so com", "com e br", "com e pt"])
+@pytest.mark.parametrize("provedor", PROVEDORES)
+def test_o_email_com_a_arroba_trocada_sai_inteiro_de_cada_provedor_da_lista(provedor, rotulo):
+    assert omitir(f"Contato: {trocado(provedor, rotulo=rotulo)}, ou na secretaria.") == (
+        f"Contato: {M}, ou na secretaria.", um_email())
+
+
+@pytest.mark.parametrize("sinal", [")a", "\u00a9", "\u00ae", "(at)", "#", "k"],
+                         ids=["parentese e letra", "copyright", "marcado", "arroba por extenso", "sustenido", "letra so"])
+def test_o_email_com_a_arroba_trocada_sai_seja_qual_for_o_sinal_no_lugar_dela(sinal):
+    assert omitir(f"Contato: {trocado(sinal=sinal)}, ou na secretaria.") == (
+        f"Contato: {M}, ou na secretaria.", um_email())
+
+
+def test_o_email_com_a_arroba_trocada_sai_em_caixa_alta():
+    endereco = "FULANO.SILVA" + ")A" + "GMAIL.COM.BR"
+    assert omitir(f"Contato: {endereco}, ou na secretaria.") == (f"Contato: {M}, ou na secretaria.", um_email())
+
+
+@pytest.mark.parametrize("depois", [".", ",", ";", ")", ""],
+                         ids=["ponto", "virgula", "ponto e virgula", "parentese", "fim do texto"])
+def test_o_email_com_a_arroba_trocada_sai_com_pontuacao_logo_depois_do_dominio(depois):
+    assert omitir(f"Contato: {trocado()}{depois} Fale com a secretaria.") == (
+        f"Contato: {M}{depois} Fale com a secretaria.", um_email())
+
+
+def test_o_email_com_a_arroba_trocada_no_comeco_do_texto_sai_inteiro():
+    assert omitir(f"{trocado()} e {DA_CASA}.") == (f"{M} e {DA_CASA}.", um_email())
+
+
+@pytest.mark.parametrize("texto", [
+    "Contato: fulano.silva gmail.com.",
+    "Contato: gmail.com.br.",
+    "gmail.com é o domínio do provedor.",
+    "Veja www.gmail.com e https://gmail.com/mail.",
+    "https://www.GMAIL.COM.BR/ajuda",
+    "O endereço antigo era xgmail.comunidade.",
+    "O endereço antigo era xgmail.com2026.",
+    "O endereço antigo era xgmail.com-br.",
+    "Contato: " + email("fulano.silva", "provedor.com.br", ")a") + ".",
+    "Contato: " + email("secretaria", "inf.ufpr.br", "#") + ".",
+    "Contato: " + email("fulano.silva", "gmail.net", ")a") + ".",
+    "Contato: " + email("fulano.silva", "uol.br", ")a") + ".",
+], ids=["depois de branco", "so o dominio depois de rotulo", "no começo do texto", "depois de www e de https", "maiusculo",
+        "letra colada depois de com", "digito depois de com", "hifen depois de com", "provedor fora da lista",
+        "da universidade com o sinal trocado", "provedor sem com", "provedor com rotulo sozinho"])
+def test_o_que_nao_tem_a_forma_do_provedor_fica(texto):
+    fica(texto)
+
+
+# Do que vem antes do nome do provedor sem branco nenhum, saem os 64 últimos caracteres, e não mais.
+@pytest.mark.parametrize("branco", ["\n", "\u00a0", "\t"], ids=["quebra de linha", "espaco sem quebra", "tabulacao"])
+def test_todo_branco_encerra_o_trecho_do_provedor_e_nao_so_o_espaco(branco):
+    # A camada de texto do PDF separa as palavras com qualquer um deles.
+    assert omitir(f"Secretaria{branco}{trocado()} aberta.") == (f"Secretaria{branco}{M} aberta.", um_email())
+    sozinho = f"Endereço no{branco}gmail.com ou no balcão."
+    assert omitir(sozinho) == (sozinho, {"cpf": 0, "siape": 0, "email": 0})
+
+
+@pytest.mark.parametrize("quantos, ficam", [(64, 0), (65, 1), (100, 36)], ids=["64", "65", "100"])
+def test_do_trecho_sem_branco_antes_do_provedor_saem_no_maximo_64_caracteres(quantos, ficam):
+    endereco = "a" * quantos + "gmail.com"
+    assert omitir(f"Contato: {endereco}.") == (f"Contato: {'a' * ficam}{M}.", um_email())
+
+
+@pytest.mark.parametrize("sinal", ["@", "&"])
+def test_o_email_com_sinal_num_provedor_da_lista_conta_uma_vez_e_o_rotulo_colado_fica(sinal):
+    endereco = "fulano.silva" + sinal + "gmail.com.br"
+    assert omitir(f"E-mail:{endereco}; {endereco}.") == (f"E-mail:{M}; {M}.", {"cpf": 0, "siape": 0, "email": 2})
+
+
+def test_o_trecho_do_provedor_para_no_email_com_sinal_que_ja_saiu_e_o_rotulo_de_antes_fica():
+    # Dois endereços colados, um de cada forma: são duas trocas, e a marca é uma só, porque os trechos se encostam.
+    dois = email() + ";" + trocado(local="beltrano", rotulo=".br")
+    assert omitir(f"E-mail:{dois}, ou na secretaria.") == (
+        f"E-mail:{M}, ou na secretaria.", {"cpf": 0, "siape": 0, "email": 2})
+
+
+def test_o_que_sai_do_detector_nao_tem_mais_email_com_a_arroba_trocada_que_ele_ache():
+    saiu, _ = omitir(f"Contato: E-mail:{trocado('uol', '#', 'beltrano', '.br')} e {'a' * 65}gmail.com.")
+    assert saiu == f"Contato: {M} e a{M}."
+    assert omitir(saiu) == (saiu, {"cpf": 0, "siape": 0, "email": 0})
+
+
+def test_a_palavra_terminada_em_nome_de_provedor_colada_em_com_sai_porque_o_erro_e_para_o_lado_de_nao_publicar():
+    # «aterra.Com»: falta o espaço depois do ponto, e o trecho parece terminar no domínio do provedor.
+    assert omitir("O avião aterra.Com calma, todos saem.") == (f"O avião {M} calma, todos saem.", um_email())
+
+
+@pytest.mark.parametrize("texto", [
+    "a" * 200_000 + "gmail.com",
+    "xgmail.com," * 18_182,
+], ids=["sem branco ate o provedor", "provedor repetido e colado"])
+def test_o_texto_comprido_com_a_forma_do_provedor_passa_em_menos_de_dois_segundos(texto):
+    comeco = time.perf_counter()
+    omitir(texto)
+    assert time.perf_counter() - comeco < 2
+
+
+@pytest.mark.parametrize("numero", [cpf(), pontuado(cpf()), "1234567"], ids=["cpf", "cpf pontuado", "siape"])
+def test_o_numero_dentro_do_trecho_com_a_arroba_trocada_sai_junto_e_nao_conta(numero):
+    endereco = trocado(local="joao." + numero)
+    assert omitir(f"SIAPE e CPF no contato {endereco}.") == (f"SIAPE e CPF no contato {M}.", um_email())
+
+
+def test_o_rotulo_alcanca_o_numero_que_vem_depois_de_um_email_com_a_arroba_trocada():
+    assert omitir(f"CPF: {trocado(local='a', sinal='#')} {cpf_errado()}") == (
+        f"CPF: {M} {M}", {"cpf": 1, "siape": 0, "email": 1})
+
+
+def test_o_email_com_a_arroba_trocada_conta_no_trecho_pelo_tamanho_que_tem():
+    # Do rótulo ao número são mais de 30 caracteres, a maior parte do endereço.
+    comprido = trocado(local="fulano.silva.souza", rotulo=".br")
+    assert omitir(f"CPF {comprido} {cpf_errado()}") == (f"CPF {M} {cpf_errado()}", um_email())

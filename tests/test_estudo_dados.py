@@ -1546,6 +1546,18 @@ def test_email_de_fora_e_recusado_sem_a_mensagem_dizer_o_endereco(retrato, onde,
     assert not [p for p in dados.validar_dados(retrato) if "CPF" in p]
 
 
+# A forma sem arroba: o trecho sem branco que termina no domínio de um provedor de e-mail conhecido.
+DE_PROVEDOR = LOCAL + ")a" + "gmail.com.br"
+
+
+@pytest.mark.parametrize("onde", NO_ATO)
+def test_email_de_fora_com_a_arroba_trocada_e_recusado_sem_a_mensagem_dizer_o_endereco(retrato, onde):
+    id_, arquivo, estragar = NO_ATO[onde]
+    estragar(retrato, DE_PROVEDOR)
+    _recusado_sem_dizer(retrato, arquivo, id_, "e-mail de fora da universidade", LOCAL, "gmail.com")
+    assert not [p for p in dados.validar_dados(retrato) if "CPF" in p]
+
+
 @pytest.mark.parametrize("onde", NO_ATO)
 def test_email_da_universidade_passa(retrato, onde):
     _, _, estragar = NO_ATO[onde]
