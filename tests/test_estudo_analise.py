@@ -15,6 +15,7 @@ import csv
 import gzip
 import hashlib
 import json
+import math
 import shutil
 import socket
 import sys
@@ -368,7 +369,7 @@ def test_os_cortes_tem_o_n_e_a_mrr_de_cada_metodo(sem_cache):
               for grupo, valores in resultados["cortes"].items()}
     # Em cada corte, a MRR@10 é a parcela das consultas que não são mudas.
     certos = {
-        "conselho": {"CEPE": (7, 6 / 7), "COPLAD": (5, 4 / 5), "COUN": (5, 4 / 5), "CONCUR": (2, 1 / 2), "": (1, 1.0)},
+        "conselho": {"CEPE": (7, 6 / 7), "COPLAD": (5, 4 / 5), "COUN": (5, 4 / 5), "CONCUR": (2, 1 / 2), "sem conselho": (1, 1.0)},
         # O ato sem ano no título entra pelo ano da publicação, 2019.
         "decada": {"1990": (5, 4 / 5), "2000": (6, 5 / 6), "2010": (7, 6 / 7), "2020": (2, 1 / 2)},
         # O sexto verbo é o primeiro, em ordem alfabética, dos seis que aparecem uma vez.
@@ -433,9 +434,10 @@ def test_os_custos_trazem_o_tempo_de_cada_etapa_e_por_consulta(sem_cache):
     custos = resultados["custos"]
     etapas, por_consulta = custos["etapas_segundos"], custos["segundos_por_consulta"]
     assert set(etapas) == set(por_consulta) == {"tfidf", "bm25", "fusao"}
-    # As 30 consultas das duas metades, em três condições; a fusão, numa.
-    assert por_consulta == pytest.approx(
-        {"tfidf": etapas["tfidf"] / 90, "bm25": etapas["bm25"] / 90, "fusao": etapas["fusao"] / 30})
+    # As 30 consultas das duas metades, em três condições; a fusão, numa, e ela soma o das entradas, que são as duas.
+    assert por_consulta == pytest.approx({
+        "tfidf": etapas["tfidf"] / 90, "bm25": etapas["bm25"] / 90,
+        "fusao": etapas["fusao"] / 30 + etapas["tfidf"] / 90 + etapas["bm25"] / 90})
     assert all(segundos > 0 for segundos in por_consulta.values())
     assert custos["total_segundos"] >= sum(etapas.values())
     assert custos["llm"] == {} and custos["placa"]["segundos"] == {}
@@ -586,7 +588,9 @@ def test_o_custo_dos_vetores_sai_das_fichas(com_vetores):
         "equipamento": "placa de teste", "segundos": {"vetor_gemma300": 80.0, "vetor_e5_800": 80.0}}
     # Seis segundos para as 30 consultas, em cada uma das duas condições.
     assert custos["segundos_por_consulta"]["vetor_gemma300"] == pytest.approx(6 / 30)
-    assert custos["segundos_por_consulta"]["rrf"] == pytest.approx(custos["etapas_segundos"]["rrf"] / 30)
+    # O `rrf` soma ao tempo dele o das duas entradas.
+    etapas = custos["etapas_segundos"]
+    assert custos["segundos_por_consulta"]["rrf"] == pytest.approx(etapas["rrf"] / 30 + etapas["bm25"] / 90 + 6 / 30)
 
 
 def test_ficha_sem_o_tempo_das_consultas_deixa_o_vetor_sem_tempo_por_consulta(tmp_path):
@@ -595,6 +599,114 @@ def test_ficha_sem_o_tempo_das_consultas_deixa_o_vetor_sem_tempo_por_consulta(tm
     custos = analisar(pasta, tmp_path / "saida")["custos"]
     assert "vetor_gemma300" not in custos["segundos_por_consulta"]
     assert custos["placa"]["segundos"] == {"vetor_gemma300": 40.0}
+
+
+# -- o tempo por consulta de quem parte de outros métodos ------------------------------------------------------------
+# As 30 consultas das duas metades: a busca por palavras as ordena em três condições, e o `rrf` e a `fusao`, numa.
+CONSULTAS_ORDENADAS = {"tfidf": 90, "bm25": 90, "rrf": 30, "fusao": 30}
+# Os segundos que cada vetor leva para codificar as 30 consultas, e o que isso dá por consulta. São diferentes para a
+# soma de um não passar pela do outro.
+SEGUNDOS_DAS_CONSULTAS = {"gemma300": 6.0, "e5_800": 9.0}
+GEMMA, E5 = 0.2, 0.3
+
+
+def da_etapa(custos, metodo):
+    """O tempo da etapa do próprio método, por consulta."""
+    return custos["etapas_segundos"][metodo] / CONSULTAS_ORDENADAS[metodo]
+
+
+def soma(valor):
+    """O esperado de uma soma de tempos: a folga só cobre o arredondamento, e não uma parcela que falte ou sobre."""
+    return pytest.approx(valor, rel=1e-12, abs=0)
+
+
+def custos_com(tmp_path, condicoes=None, sem_tempo=()):
+    """Os custos da análise com os dois vetores, cada um na condição dada (padrão: o dispositivo).
+
+    `sem_tempo` são os vetores cuja ficha não traz o tempo das consultas.
+    """
+    pasta = gravar_retrato(tmp_path / "dados")
+    for configuracao, segundos in SEGUNDOS_DAS_CONSULTAS.items():
+        gravar_denso(pasta, configuracao, (condicoes or {}).get(configuracao, "dispositivo"), lambda id_: 2,
+                     segundos_consultas=None if configuracao in sem_tempo else segundos)
+    return analisar(pasta, tmp_path / "saida")["custos"]
+
+
+def test_o_tempo_por_consulta_do_rrf_soma_o_das_duas_entradas(tmp_path):
+    custos = custos_com(tmp_path)
+    por_consulta = custos["segundos_por_consulta"]
+    assert por_consulta["rrf"] == soma(da_etapa(custos, "rrf") + da_etapa(custos, "bm25") + GEMMA)
+    # Quem não parte de outro fica com o que é só dele, e o tempo da etapa do `rrf` continua o dela.
+    assert (por_consulta["vetor_gemma300"], por_consulta["vetor_e5_800"]) == pytest.approx((GEMMA, E5))
+    assert (por_consulta["tfidf"], por_consulta["bm25"]) == (da_etapa(custos, "tfidf"), da_etapa(custos, "bm25"))
+    assert custos["etapas_segundos"]["rrf"] < GEMMA
+
+
+def test_sem_o_tempo_do_vetor_o_rrf_fica_sem_tempo_por_consulta(tmp_path):
+    custos = custos_com(tmp_path, sem_tempo=["gemma300"])
+    assert "rrf" not in custos["segundos_por_consulta"]
+    assert "rrf" in custos["etapas_segundos"]
+
+
+def test_o_tempo_por_consulta_da_fusao_soma_o_de_cada_metodo_da_tabela_dela_uma_vez(tmp_path):
+    # A tabela tem o `tfidf`, o `bm25`, os dois vetores e o `rrf`, que entra só pela etapa: as entradas dele já contaram.
+    custos = custos_com(tmp_path)
+    assert custos["segundos_por_consulta"]["fusao"] == soma(
+        da_etapa(custos, "fusao") + da_etapa(custos, "tfidf") + da_etapa(custos, "bm25") + GEMMA + E5
+        + da_etapa(custos, "rrf"))
+    assert custos["etapas_segundos"]["fusao"] / 30 < custos["segundos_por_consulta"]["fusao"] - GEMMA - E5
+
+
+@pytest.mark.parametrize("sem_tempo", [[], ["e5_800"]])
+def test_o_vetor_que_nao_entra_na_tabela_da_fusao_nao_conta_no_tempo_dela(tmp_path, sem_tempo):
+    # O `e5` só com o texto inteiro não entra na tabela, que é a do dispositivo: com tempo ou sem, não pesa.
+    custos = custos_com(tmp_path, condicoes={"e5_800": "inteiro"}, sem_tempo=sem_tempo)
+    assert custos["segundos_por_consulta"]["fusao"] == soma(
+        da_etapa(custos, "fusao") + da_etapa(custos, "tfidf") + da_etapa(custos, "bm25") + GEMMA
+        + da_etapa(custos, "rrf"))
+
+
+@pytest.mark.parametrize("vetor, com_tempo", [("gemma300", set()), ("e5_800", {"rrf"})])
+def test_sem_o_tempo_de_um_vetor_da_tabela_a_fusao_fica_sem_tempo_por_consulta(tmp_path, vetor, com_tempo):
+    custos = custos_com(tmp_path, sem_tempo=[vetor])
+    assert {"rrf", "fusao"} & set(custos["segundos_por_consulta"]) == com_tempo
+    assert "fusao" in custos["etapas_segundos"]
+
+
+# O vetor que leva o desenvolvimento a escolher cada entrada do reordenamento. Sem vetor não há `rrf`, e o `bm25` empata
+# com a `fusao`; com um que acerta todo o desenvolvimento, ganha o `rrf` ou, sem o vetor do ar, a `fusao`.
+VETOR_QUE_LEVA_A = {"bm25": None, "rrf": "gemma300", "fusao": "e5_800"}
+
+
+def analisar_com_braco(tmp_path, braco, entrada, sem_tempo=False):
+    """A análise com o cache de um braço, feito com a entrada que o desenvolvimento escolhe nesse cenário."""
+    pasta = gravar_retrato(tmp_path / "dados")
+    if vetor := VETOR_QUE_LEVA_A[entrada]:
+        gravar_denso(pasta, vetor, "dispositivo", lambda id_: 1 if id_ in DEV else 2,
+                     segundos_consultas=None if sem_tempo else SEGUNDOS_DAS_CONSULTAS[vetor])
+    escolhida = analisar(pasta, tmp_path / "antes")["escolhas"]["entrada_do_llm"]
+    gravar_llm(pasta, braco, ranking_gravado(tmp_path / "antes", f"{escolhida}_dispositivo"), certo_na(1), escolhida)
+    return analisar(pasta, tmp_path / "saida")
+
+
+@pytest.mark.parametrize("braco", ["sonnet", "local"])
+@pytest.mark.parametrize("entrada, etapas, dos_vetores", [
+    ("bm25", ["bm25"], 0.0), ("rrf", ["rrf", "bm25"], GEMMA), ("fusao", ["fusao", "tfidf", "bm25"], E5)])
+def test_o_tempo_por_consulta_de_um_braco_soma_o_da_entrada_escolhida(tmp_path, braco, entrada, etapas, dos_vetores):
+    resultados = analisar_com_braco(tmp_path, braco, entrada)
+    assert resultados["escolhas"]["entrada_do_llm"] == entrada
+    custos = resultados["custos"]
+    da_entrada = math.fsum(da_etapa(custos, metodo) for metodo in etapas) + dos_vetores
+    # Cada pedido do braço leva 2 segundos.
+    assert custos["segundos_por_consulta"][f"llm_{braco}"] == soma(2.0 + da_entrada)
+
+
+@pytest.mark.parametrize("entrada", ["rrf", "fusao"])
+def test_sem_o_tempo_de_um_vetor_de_que_a_entrada_parte_o_braco_fica_sem_tempo_por_consulta(tmp_path, entrada):
+    resultados = analisar_com_braco(tmp_path, "sonnet", entrada, sem_tempo=True)
+    assert resultados["escolhas"]["entrada_do_llm"] == entrada
+    assert "llm_sonnet" in resultados["metodos"]
+    assert "llm_sonnet" not in resultados["custos"]["segundos_por_consulta"]
 
 
 def test_a_divisao_traz_a_dos_trechos_de_800_sem_a_parcela_de_fora(com_vetores):
@@ -722,8 +834,9 @@ def test_o_custo_de_um_braco_soma_as_linhas_do_cache(com_o_sonnet):
     assert com_o_sonnet["custos"]["llm"] == {"sonnet": {
         "tokens_entrada": 19000, "tokens_saida": 190, "segundos": pytest.approx(46), "falhas": 1,
         "custo_usd": pytest.approx(0.2), "tokens_de_raciocinio": 100}}
-    # O tempo por consulta é a média dos pedidos sem falha.
-    assert com_o_sonnet["custos"]["segundos_por_consulta"]["llm_sonnet"] == pytest.approx(2.0)
+    # O tempo por consulta é a média dos pedidos sem falha, mais o da entrada, o `bm25`.
+    custos = com_o_sonnet["custos"]
+    assert custos["segundos_por_consulta"]["llm_sonnet"] == pytest.approx(2.0 + custos["etapas_segundos"]["bm25"] / 90)
 
 
 def test_os_dois_bracos_sao_comparados_com_a_entrada_e_entre_si(com_tudo):
@@ -875,6 +988,11 @@ def test_as_figuras_e_o_site_leem_a_analise_sem_cache_nenhum(sem_cache, tmp_path
     assert "não medido. Motivo: " in Path("docs/_gerado/hipotese_h5.md").read_text(encoding="utf-8")
 
 
+def test_o_site_mostra_o_ato_sem_conselho_com_nome(sem_cache, tmp_path, monkeypatch):
+    _figuras_e_site(sem_cache[1], tmp_path, monkeypatch)
+    assert "| sem conselho | 1 |" in Path("docs/_gerado/cortes.md").read_text(encoding="utf-8")
+
+
 def test_o_tempo_total_conta_a_gravacao_dos_rankings(tmp_path, monkeypatch):
     gravar = dados.gravar_ranking
     monkeypatch.setattr(dados, "gravar_ranking", lambda *args: (time.sleep(0.5), gravar(*args)))  # um disco lento
@@ -926,6 +1044,30 @@ def test_cache_exigido_que_falta_para_o_comando_e_nada_e_gravado(tmp_path, capsy
     assert main(["analisar", "--dados", str(pasta), "--saida", str(tmp_path / "saida")]) == 1
     assert "falta o cache denso_gemma300_dispositivo.csv.gz" in capsys.readouterr().err
     assert not (tmp_path / "saida").exists()
+
+
+def com_resultado_velho(tmp_path):
+    """A pasta de saída com o `resultados.json` que uma execução anterior deixou, e o caminho dele."""
+    velho = tmp_path / "saida" / "resultados.json"
+    velho.parent.mkdir()
+    velho.write_text('{"de": "antes"}', encoding="utf-8")
+    return velho
+
+
+def test_a_analise_que_falha_num_cache_apaga_o_resultado_de_uma_execucao_anterior(tmp_path, capsys):
+    pasta = gravar_retrato(tmp_path / "dados")
+    gravar_denso(pasta, "gemma300", "dispositivo", lambda id_: 1, sha256_trechos="0" * 64)
+    velho = com_resultado_velho(tmp_path)
+    assert main(["analisar", "--dados", str(pasta), "--saida", str(velho.parent)]) == 1
+    assert "a divisão em trechos mudou" in capsys.readouterr().err
+    assert not velho.exists()
+
+
+def test_a_analise_que_falha_ao_gravar_os_rankings_nao_deixa_resultado_na_saida(tmp_path):
+    velho = com_resultado_velho(tmp_path)
+    (velho.parent / "rankings").write_text("um arquivo onde iria a pasta", encoding="utf-8")
+    assert main(["analisar", "--dados", str(MINIMO), "--saida", str(velho.parent)]) == 1
+    assert not velho.exists()
 
 
 def test_retrato_sem_consulta_numa_das_metades_e_erro(tmp_path):

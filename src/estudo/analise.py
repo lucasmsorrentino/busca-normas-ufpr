@@ -14,7 +14,8 @@ Não usa rede, placa, modelo nem chave. Duas execuções sobre os mesmos dados s
 primeiro na ordem em que estão aqui. A nota da `fusao` é a de fora da parte. As consultas vêm sempre da tarefa: a que não
 tem candidato num método vale 0 nele e continua no `n`.
 
-**Cache que não confere é erro**, e nada é gravado. Além do que `estudo.dados.validar_dados` recusa:
+**Cache que não confere é erro**, e nada é gravado. A execução que falha também não deixa o `resultados.json` de uma
+execução anterior, que é apagado antes de começar. Além do que `estudo.dados.validar_dados` recusa:
 
 - cache denso de outra divisão em trechos: ela é refeita aqui e comparada pela impressão;
 - braço do reordenamento sem alguma consulta da amostra, ou feito com outro método de entrada;
@@ -36,8 +37,13 @@ O que convém saber para ler os resultados:
   de fora se o pedaço curto fosse descartado, que é só medida. As duas faltam na divisão com sobreposição;
 - em `fusao`, os `coeficientes` só existem na regressão logística, e a `importancia` é a queda da perda logarítmica quando a
   coluna é embaralhada, nos dois modelos;
-- em `custos`, o tempo por consulta da busca por palavras, do `rrf` e da `fusao` é o da etapa, com a montagem do índice ou o
-  treino, dividido pelas consultas ordenadas. O do `rrf` e o da `fusao` não somam o dos rankings de entrada.
+- em `custos.segundos_por_consulta`, o número é o que custa responder a uma consulta por aquele caminho. O da busca por
+  palavras é o da etapa, com a montagem do índice, dividido pelas consultas ordenadas, e o do vetor, o de codificar as
+  consultas;
+- o método composto soma ao tempo dele (no `rrf` e na `fusao`, o da etapa, com o treino, dividido pelas consultas; no
+  braço do reordenamento, a média dos pedidos sem falha) o de tudo de que ele parte, cada método uma vez: o `rrf` parte do
+  `bm25` e do `vetor_gemma300`; a `fusao`, dos rankings da tabela dela; o braço, da entrada escolhida. Sem o tempo de um
+  deles, o composto fica fora. Em `custos.etapas_segundos` vai só o tempo da própria etapa.
 """
 
 import argparse
@@ -73,6 +79,7 @@ METODOS_DOS_CORTES = ("bm25", "rrf", "fusao")
 VERBOS_DOS_CORTES = 6
 CONCORDANCIA_MINIMA = 0.90
 SEM_COMMIT = "desconhecido"
+SEM_CONSELHO = "sem conselho"  # o grupo, nos cortes, do ato sem conselho no título
 
 Consulta = tuple[str, str, str]
 
@@ -114,7 +121,8 @@ class _Rodada:
     rankings: dict[tuple[str, str], Ranking] = field(default_factory=dict)
     divisoes: dict[tuple[int, int, str], dict] = field(default_factory=dict)  # por tamanho, sobreposição e condição
     segundos: dict[str, float] = field(default_factory=dict)
-    segundos_por_consulta: dict[str, float] = field(default_factory=dict)
+    segundos_por_consulta: dict[str, float] = field(default_factory=dict)  # só o do próprio método
+    entradas: dict[str, tuple[str, ...]] = field(default_factory=dict)  # os métodos de que o composto partiu
     motivos: dict[str, str] = field(default_factory=dict)  # por `o_que` de `nao_medidos`
 
     @contextmanager
@@ -126,6 +134,18 @@ class _Rodada:
             return
         self.segundos[metodo] = time.perf_counter() - comeco
         self.segundos_por_consulta[metodo] = self.segundos[metodo] / consultas
+
+    def tempos_por_consulta(self) -> dict[str, float]:
+        """O que custa responder a uma consulta por cada método: o tempo dele e o de tudo de que ele parte.
+
+        Cada método conta uma vez, por mais caminhos que chegue. O que parte de um sem tempo fica de fora.
+        """
+        def caminho(metodo: str) -> set[str]:
+            return {metodo}.union(*(caminho(entrada) for entrada in self.entradas.get(metodo, ())))
+
+        proprios = self.segundos_por_consulta
+        return {metodo: math.fsum(proprios[parte] for parte in partes)
+                for metodo in proprios if (partes := caminho(metodo)) <= proprios.keys()}
 
     def no_dispositivo(self, metodos: Sequence[str]) -> dict[str, Ranking]:
         """Os rankings desses métodos na condição principal, dos que existem, na ordem pedida."""
@@ -221,6 +241,7 @@ def _fundir_por_posicao(da_tarefa: _Tarefa, rodada: _Rodada) -> None:
     if faltam := [metodo for metodo in ENTRADAS_DO_RRF if metodo not in entradas]:
         rodada.motivos["rrf"] = f"falta {faltam[0]} na condição {PRINCIPAL}"
         return
+    rodada.entradas["rrf"] = tuple(entradas)
     with rodada.etapa("rrf", len(da_tarefa.todas)):
         rodada.rankings["rrf", PRINCIPAL] = fusao.rank_rrf(entradas)
 
@@ -243,6 +264,7 @@ def _fundir_aprendendo(da_tarefa: _Tarefa, rodada: _Rodada) -> tuple[dict, dict,
     que bastem para a validação, a fusão fica sem medir, e não volta nada.
     """
     entradas = rodada.no_dispositivo(METODOS)
+    rodada.entradas["fusao"] = tuple(entradas)
     documentos = da_tarefa.documentos[PRINCIPAL]
     de_dev, de_teste = (fusao.tabela_de_pares(consultas, entradas, da_tarefa.atos, documentos)
                         for consultas in (da_tarefa.dev, da_tarefa.teste))
@@ -396,7 +418,7 @@ def _cortes(da_tarefa: _Tarefa, notas: Mapping) -> dict:
     por_id = {ato["id"]: ato for ato in da_tarefa.atos}
     verbos = _verbos(da_tarefa.teste)
     grupos: dict[str, Callable[[str], str]] = {
-        "conselho": lambda id_: por_id[id_]["conselho"], "decada": lambda id_: _decada(por_id[id_]),
+        "conselho": lambda id_: por_id[id_]["conselho"] or SEM_CONSELHO, "decada": lambda id_: _decada(por_id[id_]),
         "verbo": verbos.__getitem__, "ocr": lambda id_: "com" if por_id[id_]["paginas_ocr"] else "sem"}
     medidos = {m: notas[m, PRINCIPAL]["mrr_10"] for m in METODOS_DOS_CORTES if (m, PRINCIPAL) in notas}
     cortes = {}
@@ -466,9 +488,14 @@ def _gravar_rankings(pasta: Path, rankings: Mapping[tuple[str, str], Ranking]) -
 def analisar(pasta: Path, saida: Path) -> dict:
     """Analisa o retrato de `pasta`, grava os resultados e os rankings em `saida` e devolve os resultados.
 
-    O que não confere levanta `ErroDaAnalise`, com o motivo, antes de gravar qualquer arquivo.
+    O que não confere levanta `ErroDaAnalise`, com o motivo, antes de gravar qualquer arquivo. O `resultados.json` que uma
+    execução anterior deixou em `saida` é apagado logo no começo, e o desta é gravado por último: a que falha não deixa
+    nenhum.
     """
     comeco = time.perf_counter()
+    arquivo_dos_resultados = Path(saida) / "resultados.json"
+    # O de uma execução anterior sai antes de tudo: se esta falhar, ninguém o lê como se fosse o de agora.
+    arquivo_dos_resultados.unlink(missing_ok=True)
     if problemas := dados.validar_dados(pasta):
         raise ErroDaAnalise("\n".join(problemas))
     da_tarefa, rodada = _ler_tarefa(pasta), _Rodada()
@@ -494,6 +521,7 @@ def analisar(pasta: Path, saida: Path) -> dict:
         chave: _por_consulta(da_tarefa, ranking, da_tarefa.teste) for chave, ranking in rodada.rankings.items()}
     for nome, braco in bracos.items():
         notas[f"llm_{nome}", PRINCIPAL] = _por_consulta(da_tarefa, braco.reordenado, braco.consultas)
+        rodada.entradas[f"llm_{nome}"] = (escolhas["entrada_do_llm"],)
         # O pedido que falhou não diz quanto o modelo leva para responder.
         if sem_falha := _medidos([linha for linha in braco.linhas if not linha["falha"]], "segundos"):
             rodada.segundos_por_consulta[f"llm_{nome}"] = _media(sem_falha)
@@ -518,7 +546,7 @@ def analisar(pasta: Path, saida: Path) -> dict:
         "llm": {nome: {"modelo": braco.ficha["modelo"], "servico": braco.ficha["servico"], "n": len(braco.linhas),
                        "falhas": sum(linha["falha"] for linha in braco.linhas),
                        "concordancia_da_entrada": concordancias[nome]} for nome, braco in bracos.items()},
-        "custos": {"etapas_segundos": rodada.segundos, "segundos_por_consulta": rodada.segundos_por_consulta,
+        "custos": {"etapas_segundos": rodada.segundos, "segundos_por_consulta": rodada.tempos_por_consulta(),
                    "placa": placa, "llm": {nome: _custo_do_braco(braco) for nome, braco in bracos.items()}},
         "nao_medidos": [{"o_que": o_que, "motivo": motivo} for o_que, motivo in rodada.motivos.items()],
     }
@@ -527,12 +555,12 @@ def analisar(pasta: Path, saida: Path) -> dict:
     _gravar_rankings(Path(saida) / "rankings", rodada.rankings)
     # Por último, porque gravar os rankings também leva tempo: meio minuto com 2.000 atos.
     resultados["custos"]["total_segundos"] = time.perf_counter() - comeco
-    dados.gravar_json(Path(saida) / "resultados.json", resultados)
+    dados.gravar_json(arquivo_dos_resultados, resultados)
     return resultados
 
 
 def main(argumentos: list[str]) -> int:
-    """`python -m estudo analisar`: grava `resultados.json` e os rankings. Sai com 1, sem gravar, se algo não confere."""
+    """`python -m estudo analisar`: grava `resultados.json` e os rankings. Sai com 1, sem deixar resultados, se algo não confere."""
     leitor = argparse.ArgumentParser(prog="python -m estudo analisar", description=main.__doc__)
     leitor.add_argument("--dados", type=Path, default=dados.pasta_dos_dados(),
                         help="a pasta do retrato (padrão: %(default)s)")
