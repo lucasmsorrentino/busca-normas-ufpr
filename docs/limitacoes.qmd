@@ -13,6 +13,8 @@ title: "Limitações"
 - **Um gabarito por consulta.** Só os atos de ementa igual contam como certos: outro ato do mesmo assunto conta como erro.
   Ementas quase iguais, como as que só dizem que alteram outra resolução, são difíceis de distinguir.
 - **Atos sem texto ficam de fora**, e o texto que veio por OCR tem erros.
+- **Em página lida por OCR, um caractere lido errado escapa da regra de forma.** A omissão do CPF, da matrícula SIAPE e do
+  e-mail de fora procura a forma do dado: o que o OCR leu com um sinal no lugar de outro perde a forma e fica no texto.
 - **Atos de efeito individual ficam de fora**, por uma regra simples, que ganhou uma lista feita à mão. As duas podem
   errar.
 - **A medida é por ato**, e não pelo artigo que responde.

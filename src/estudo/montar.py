@@ -22,14 +22,14 @@
   `sem_texto`, `inicio_dispositivo` e `corte`) são as do texto já trocado. O título e a ementa não são trocados: se um
   deles trouxer um desses dados, o retrato não passa no `validar-dados`.
 - `efeito` é `individual` no ato que a regra da ementa pega e no que está em `individuais.txt`: um `id` por linha, sem
-  contar a linha vazia e a que começa por `#`. O `id` da lista que não está na coleta não é erro: sai um aviso no erro
-  padrão, com a contagem. O ato individual sai sem ementa, sem `url_pdf` e sem texto.
+  contar a linha vazia e a que começa por `#`. A lista guarda também documento que não é ato de efeito individual e que a
+  conferência decidiu não republicar; ele sai como o ato individual, sem ementa, sem `url_pdf` e sem texto. O `id` da
+  lista que não está na coleta não é erro: sai um aviso no erro padrão, com a contagem.
 - No manifesto, `coletado_em` é o começo da coleta, `paginas_da_listagem` é o total de páginas, `paginas_ocr` soma as
   páginas que passaram por OCR, `linhas_repetidas` conta as linhas que saíram, `enderecos_com_titulos_diferentes` conta
   os endereços cujas linhas repetidas têm título diferente, `pdfs_sem_fim` conta os atos com o PDF cortado, `commit` é o
   do repositório do código, ou `desconhecido` fora de um, `omitidos` conta as trocas de `cpf`, de `siape` e de `email` e
-  os `atos` com alguma, só nos textos publicados, e `individuais_por_lista` conta os atos individuais que só a lista
-  pegou.
+  os `atos` com alguma, só nos textos publicados, e `individuais_por_lista` conta os atos que só a lista pegou.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def _ids(itens: list[dict], chaves: list[Chave | None]) -> list[str]:
 
 
 def _ler_individuais(caminho: Path) -> set[str]:
-    """Os `id` da lista dos atos individuais: um por linha, sem as linhas vazias e as que começam por `#`."""
+    """Os `id` da lista: um por linha, sem as linhas vazias e as que começam por `#`."""
     linhas = (linha.strip() for linha in caminho.read_text(encoding="utf-8-sig").split("\n"))
     return {linha for linha in linhas if linha and not linha.startswith("#")}
 
@@ -178,7 +178,7 @@ def montar(bruto: Path, saida: Path, *, extrator: Callable[[Path], dict] = extra
            individuais: Path = INDIVIDUAIS) -> dict:
     """Grava o retrato em `saida` e devolve o manifesto. Se interromper, nada é gravado em `saida`.
 
-    `individuais` é o arquivo da lista dos atos individuais, e a falta dele levanta `OSError` (`FileNotFoundError`).
+    `individuais` é o arquivo da lista, e a falta dele levanta `OSError` (`FileNotFoundError`).
     Coleta incompleta ou `id` repetido levanta `ValueError`. OCR que falha, passa do tempo, está ausente ou existe e não
     inicia levanta `ErroDeOCR`. Falta de memória levanta `MemoryError` e erro do sistema ao ler, `OSError` (ou a filha
     dele que veio), os dois com o endereço do PDF quando a falha é na leitura de um ato.

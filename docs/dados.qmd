@@ -22,11 +22,13 @@ vez, no primeiro motivo que se aplica.
 {{< include _gerado/populacao.md >}}
 
 Um ato de efeito individual decide o caso de uma pessoa, por exemplo um recurso. Dele ficam o título e a data, sem a
-ementa, o endereço e o texto, que não são republicados.
+ementa, o endereço e o texto, que não são republicados. Os atos individuais que a regra da ementa não pega estão numa
+lista publicada com o código (`src/estudo/individuais.txt`). A lista também guarda um documento que não é ato de efeito
+individual e que a conferência decidiu não republicar, antes de qualquer ranking e sem relação com resultado de busca;
+dele ficam o título e a data, como do ato individual.
 
-Sobre dados pessoais: o número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto, trocados
-pela marca `[omitido]`. Os atos individuais que a regra da ementa não pega estão numa lista publicada com o código
-(`src/estudo/individuais.txt`). Ficam o nome que aparece em ato oficial de efeito geral, o e-mail da universidade e o
+Sobre dados pessoais: o número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto,
+trocados pela marca `[omitido]`. Ficam o nome que aparece em ato oficial de efeito geral, o e-mail da universidade e o
 telefone institucional.
 
 {{< include _gerado/figura_populacao.md >}}

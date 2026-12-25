@@ -7,6 +7,7 @@ PDF postiço é um arquivo que só diz o endereço de onde veio.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ from carga import extrair
 from carga.extrair import ErroDeOCR
 from estudo import dados
 from estudo.__main__ import main
-from estudo.montar import montar
+from estudo.montar import INDIVIDUAIS, montar
 
 FONTE = "https://soc.ufpr.br/"
 BASE = FONTE + "exemplo/"
@@ -769,6 +770,28 @@ DA_CONFERENCIA = [
     "coun-resolucao-29-2025", "coun-resolucao-30-2025", "coun-resolucao-32-2025", "coun-resolucao-37-2026",
     "coun-resolucao-46-2011-a", "coun-resolucao-5-2025"]
 
+FORMA_DE_CHAVE = re.compile(r"[a-z]+-[a-z_]+-\d+-\d{4}(-[a-z])?$")
+SEM_CHAVE = re.compile(r"ato-[0-9a-f]{10}")
+
+
+def linhas_da_lista_publicada():
+    """As linhas de `individuais.txt` sem os brancos em volta, na ordem do arquivo."""
+    return [linha.strip() for linha in INDIVIDUAIS.read_text(encoding="utf-8-sig").split("\n")]
+
+
+def test_a_lista_publicada_guarda_15_ids_distintos_em_ordem_alfabetica():
+    """A lista que vai no pacote: 15 `id` sem repetição, cada um no seu lugar alfabético; 14 têm a forma da chave de uma
+    norma e 1 não tem, e nenhum deles traz comentário colado."""
+    linhas = linhas_da_lista_publicada()
+    ids = [linha for linha in linhas if linha and not linha.startswith("#")]
+    assert len(ids) == len(set(ids)) == 15
+    assert ids == sorted(ids)
+    com_chave = [id_ for id_ in ids if FORMA_DE_CHAVE.fullmatch(id_)]
+    assert len(com_chave) == 14
+    assert all(SEM_CHAVE.fullmatch(id_) for id_ in set(ids) - set(com_chave))
+    # Os comentários ficam só no cabeçalho: do primeiro `id` em diante não há linha de comentário.
+    assert not any(linha.startswith("#") for linha in linhas[linhas.index(ids[0]):])
+
 
 def test_a_lista_do_repositorio_marca_os_atos_da_conferencia_da_coleta(tmp_path, capsys):
     def titulo(id_):
@@ -779,7 +802,7 @@ def test_a_lista_do_repositorio_marca_os_atos_da_conferencia_da_coleta(tmp_path,
     retrato = montar_de(tmp_path, itens, {})
     assert {ato["id"]: ato["efeito"] for ato in dados.ler_atos(retrato)} == dict.fromkeys(DA_CONFERENCIA, "individual")
     assert dados.ler_manifesto(retrato)["individuais_por_lista"] == 14
-    assert "não estão na coleta" not in capsys.readouterr().err
+    assert "ids da lista de atos individuais que não estão na coleta: 1\n" in capsys.readouterr().err
 
 
 def test_o_retrato_com_omissoes_e_lista_passa_na_validacao_dos_dados(tmp_path):

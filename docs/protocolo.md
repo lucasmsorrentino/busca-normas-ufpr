@@ -63,7 +63,7 @@ e a extração. `individual` vem na frente porque a tabela pública esvazia a em
 
 | Motivo | O que quer dizer |
 |---|---|
-| `individual` | ato de efeito individual, pela regra da ementa ou pela lista |
+| `individual` | ato de efeito individual, pela regra da ementa ou pela lista; a lista também guarda documento que não é ato de efeito individual e que a conferência decidiu não republicar |
 | `sem_ementa` | a listagem não traz ementa |
 | `ementa_curta` | ementa com menos de cinco palavras |
 | `sem_pdf` | o PDF não foi baixado |
@@ -99,7 +99,10 @@ A regra tem dois erros conhecidos:
   tratamento seguido de nome), e em 9 desses 57 o que vem depois do tratamento é cargo ou sigla.
 - **Para o lado de publicar:** o nome de pessoa sem tratamento antes a regra não pega. Uma varredura por prenome conta esses
   casos antes de os dados serem publicados, e o que ela acha se decide um a um e entra numa lista publicada com o código
-  (`src/estudo/individuais.txt`), que também marca o ato como individual. A varredura só conhece cerca de 250 prenomes.
+  (`src/estudo/individuais.txt`), que também marca o ato como individual. A varredura só conhece cerca de 250 prenomes. A
+  lista também guarda documento que não é ato de efeito individual e que a conferência decidiu não republicar, antes de
+  qualquer ranking do estudo e sem relação com resultado de busca: ele sai pelo mesmo caminho do ato individual, sem ementa,
+  sem endereço e sem texto.
 
 ## A tarefa e de onde vem o gabarito
 
@@ -420,3 +423,9 @@ silêncio.
   - e-mail de fora da universidade: conta também o trecho que termina no domínio de um provedor de e-mail conhecido, com
     qualquer sinal no lugar da arroba. Motivo: a conferência do retrato remontado achou um segundo e-mail particular, no
     mesmo ato do primeiro, com a arroba trocada por outros caracteres na camada de texto do PDF.
+- 25/12/2026, oitava revisão do dia, feita depois da coleta dos dados e antes de qualquer ranking do estudo. Nenhum método,
+  hipótese, métrica, partição ou condição mudou, e a população perde mais 1 ato. O motivo é a decisão da conferência de não
+  republicar um documento, e não resultado de busca. Mudou o seguinte:
+  - atos individuais: a lista publicada com o código (`src/estudo/individuais.txt`) passa a 15 ids, porque guarda também um
+    documento que não é ato de efeito individual e que a conferência decidiu não republicar, sem relação com resultado de
+    busca. Ele sai pelo mesmo caminho do ato individual: ficam o título e a data, sem ementa, sem endereço e sem texto.
