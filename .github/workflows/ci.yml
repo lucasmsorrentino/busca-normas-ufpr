@@ -1,4 +1,6 @@
-# Confere o repositório a cada envio: instala o ambiente com as versões fixadas, roda o lint e os testes.
+# A cada envio, instala o ambiente com as versões fixadas e, em paralelo, roda o lint e os testes (`verificar`) e refaz a
+# análise e o site a partir dos dados do repositório (`analise`). Qualquer comando que falhe derruba a execução. No push da
+# main, com os dois verdes, o site vai para o GitHub Pages (`publicar`).
 name: ci
 
 on:
@@ -22,6 +24,8 @@ jobs:
     steps:
       - name: Baixar o código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Instalar o Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -37,3 +41,60 @@ jobs:
         run: ruff check .
       - name: Testes
         run: python -m pytest -q
+
+  analise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar o Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar as dependências fixadas
+        run: pip install -r requirements.txt
+      - name: Instalar os pacotes do repositório
+        run: pip install --no-deps -e .
+      - name: Instalar o Quarto
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: 1.11.10
+      - name: Refazer a análise
+        run: python -m estudo tudo
+      - name: Gerar o site
+        run: python -m estudo site
+      - name: Guardar os resultados
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados
+          path: reports/
+          if-no-files-found: error
+      - name: Guardar o site para o Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/_site
+
+  publicar:
+    needs: [verificar, analise]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Só este job pode escrever no Pages, e nenhum código do repositório roda nele.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - name: Configurar o Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Publicar a página
+        id: publicacao
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

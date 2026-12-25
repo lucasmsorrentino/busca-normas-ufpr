@@ -79,8 +79,7 @@ pip install -e .
 python -m estudo tudo
 ```
 
-Os números de referência são os do workflow. O estudo está em andamento: enquanto os dados e a análise não estiverem no
-repositório, o último comando não termina.
+Os números de referência são os do workflow, que roda os mesmos comandos a cada mudança.
 
 ### Onde está cada coisa
 
