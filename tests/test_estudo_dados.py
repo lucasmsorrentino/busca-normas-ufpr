@@ -1046,6 +1046,31 @@ def test_braco_do_llm_fora_do_contrato_e_recusado_com_o_lugar(exemplo, estraga, 
     recusado(exemplo, estraga, lugar, trecho)
 
 
+def contagem(resultados):
+    return resultados["llm"]["local"]["contra_a_entrada"]
+
+
+@pytest.mark.parametrize("estraga, lugar, trecho", [
+    (lambda r: r["llm"]["local"].pop("contra_a_entrada"), "llm.local", "falta contra_a_entrada"),
+    (lambda r: r["llm"]["local"].update(contra_a_entrada=[58, 49, 193]), "llm.local", "contra_a_entrada não é"),
+    *((lambda r, campo=campo: contagem(r).pop(campo), "llm.local.contra_a_entrada", f"falta {campo}")
+      for campo in ("melhora", "piora", "igual")),
+    *((lambda r, campo=campo, valor=valor: contagem(r).update({campo: valor}), "llm.local.contra_a_entrada",
+       f"{campo} não é") for campo, valor in (("melhora", -1), ("piora", 1.5), ("igual", "193"), ("igual", True))),
+])
+def test_contagem_contra_a_entrada_fora_do_contrato_e_recusada_com_o_lugar(exemplo, estraga, lugar, trecho):
+    recusado(exemplo, estraga, lugar, trecho)
+
+
+# No exemplo são 58, 49 e 193, num braço de 300 consultas.
+@pytest.mark.parametrize("campo, valor, soma", [("melhora", 59, 301), ("piora", 48, 299), ("igual", 0, 107)])
+def test_contagem_que_nao_soma_o_n_do_braco_e_recusada_com_os_dois_numeros(exemplo, campo, valor, soma):
+    contagem(exemplo)[campo] = valor
+    problemas = dados.validar_resultados(exemplo)
+    assert len(problemas) == 1 and problemas[0].startswith("llm.local.contra_a_entrada: "), problemas
+    assert f"somam {soma}" in problemas[0] and "n do braço é 300" in problemas[0]
+
+
 def test_braco_em_llm_sem_o_metodo_dele_e_metodo_sem_o_braco_sao_recusados(exemplo):
     sem_metodo = json.loads(json.dumps(exemplo))
     del sem_metodo["metodos"]["llm_local"]
@@ -1099,7 +1124,8 @@ def test_decada_fora_do_contrato_e_recusada_com_o_lugar(exemplo, estraga, lugar,
 @pytest.mark.parametrize("muda", [
     lambda r: medida(r).update(n=0),
     lambda r: medida(r)["mrr_10"].update(valor=1, intervalo=[1, 1]),
-    lambda r: r["llm"]["local"].update(concordancia_da_entrada=0, falhas=0, n=0),
+    lambda r: r["llm"]["local"].update(concordancia_da_entrada=0, falhas=0, n=0,
+                                       contra_a_entrada={"melhora": 0, "piora": 0, "igual": 0}),
     lambda r: r["llm"]["local"].update(concordancia_da_entrada=1),
     lambda r: r["custos"]["segundos_por_consulta"].update(rrf=0),
     lambda r: r["custos"].update(segundos_por_consulta={}),

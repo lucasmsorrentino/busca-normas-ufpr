@@ -37,7 +37,7 @@ telefone institucional.
 
 O retrato público fica em `data/publico/`: a tabela `atos.csv` (uma linha por ato), o texto de cada ato em
 `textos.jsonl.gz`, o `manifesto.json`, com a data da coleta e a impressão de cada arquivo, e, em `cache/`, o que as
-rodadas com modelos gravaram.
+rodadas com modelos gravaram, descrito arquivo por arquivo no fim do dicionário abaixo.
 
 ## Dicionário das variáveis
 

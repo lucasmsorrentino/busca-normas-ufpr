@@ -64,6 +64,10 @@ A ESCREVER DEPOIS DOS RESULTADOS
 
 A ESCREVER DEPOIS DOS RESULTADOS
 
+## O reordenamento consulta por consulta
+
+{{< include _gerado/contra_a_entrada.md >}}
+
 ## A troca de busca de 20/12/2026
 
 {{< include _gerado/figura_troca.md >}}

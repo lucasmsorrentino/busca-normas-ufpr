@@ -180,9 +180,10 @@
   },
   "llm": {
     "sonnet": {"modelo": "modelo-de-exemplo", "servico": {"nome": "serviço de exemplo"}, "n": 300, "falhas": 6,
-               "concordancia_da_entrada": 0.98},
+               "concordancia_da_entrada": 0.98, "contra_a_entrada": {"melhora": 66, "piora": 31, "igual": 203}},
     "local": {"modelo": "modelo-local-de-exemplo", "servico": {"nome": "serviço local de exemplo", "temperature": 0},
-              "n": 300, "falhas": 9, "concordancia_da_entrada": 0.98}
+              "n": 300, "falhas": 9, "concordancia_da_entrada": 0.98,
+              "contra_a_entrada": {"melhora": 58, "piora": 49, "igual": 193}}
   },
   "custos": {
     "etapas_segundos": {"tfidf": 4.1, "bm25": 41.0, "rrf": 0.4, "fusao": 12.3},

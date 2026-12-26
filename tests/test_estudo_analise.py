@@ -842,7 +842,9 @@ def test_so_com_o_sonnet_a_h5_sai_medida_e_o_resto_vai_para_nao_medidos(com_o_so
     assert {"llm_local", "H6", "H7"} <= set(fora(com_o_sonnet)) and not {"llm_sonnet", "H5"} & set(fora(com_o_sonnet))
     assert com_o_sonnet["llm"] == {"sonnet": {
         "modelo": "modelo-sonnet", "servico": {"nome": "serviço sonnet"}, "n": 20, "falhas": 1,
-        "concordancia_da_entrada": 1.0}}
+        "concordancia_da_entrada": 1.0,
+        # Das 16 em primeiro, 15 caem para o segundo. A que falhou e as 4 que o `bm25` não acha ficam como estavam.
+        "contra_a_entrada": {"melhora": 0, "piora": 15, "igual": 5}}}
 
 
 def test_o_custo_de_um_braco_soma_as_linhas_do_cache(com_o_sonnet):
@@ -913,6 +915,43 @@ def test_a_entrada_e_a_do_cache_e_a_concordancia_com_a_de_agora_e_gravada(
     assert resultados["llm"]["sonnet"]["concordancia_da_entrada"] == concordancia
     # A diferença sai do cache: nele, a entrada tinha o ato certo em décimo nas trocadas, e o braço o põe em primeiro.
     assert comparacao(resultados, "H5")["diferenca"] == pytest.approx(trocadas * (1 - 1 / 10) / 20)
+
+
+def contagem(resultados, braco):
+    return resultados["llm"][braco].get("contra_a_entrada")
+
+
+def test_a_contagem_contra_a_entrada_e_por_consulta_e_contra_a_entrada_guardada_no_cache(tmp_path, entrada_do_bm25):
+    faceis = [id_ for id_ in TESTE if TIPO[id_] == "facil"]
+    # No cache, duas entradas têm o ato certo em décimo, e não em primeiro, como a de agora.
+    entrada = _com_candidatos_trocados(entrada_do_bm25, 2)
+    em_decimo, caem, falhou = faceis[:2], faceis[2:5], faceis[5]
+    assert all(entrada[id_][:10].index(id_) == 9 for id_ in em_decimo)
+    assert all(entrada[id_][0] == id_ for id_ in [*caem, falhou])
+    destino = {em_decimo[0]: 1, em_decimo[1]: 5} | dict.fromkeys(caem, 2)
+
+    def reordenar(consulta, candidatos):
+        return certo_na(destino[consulta])(consulta, candidatos) if consulta in destino else candidatos
+
+    pasta = gravar_retrato(tmp_path / "dados")
+    gravar_llm(pasta, "sonnet", entrada, reordenar, falhas=[falhou])
+    gravar_llm(pasta, "local", entrada, lambda consulta, candidatos: candidatos)
+    resultados = analisar(pasta, tmp_path / "saida")
+    # Sobem as duas do décimo, descem três, e as outras 15 ficam iguais, com a que falhou.
+    assert contagem(resultados, "sonnet") == {"melhora": 2, "piora": 3, "igual": 15}
+    # O braço que devolve o que recebeu não melhora nem piora, também onde a entrada de agora é outra.
+    assert contagem(resultados, "local") == {"melhora": 0, "piora": 0, "igual": 20}
+
+
+def test_trocar_os_outros_de_lugar_sem_mudar_a_mrr_conta_como_igual(tmp_path, entrada_do_bm25):
+    def trocar_os_outros(consulta, candidatos):
+        outros = iter([ato for ato in candidatos if ato != consulta][::-1])
+        return [ato if ato == consulta else next(outros) for ato in candidatos]
+
+    assert any(trocar_os_outros(id_, entrada_do_bm25[id_][:10]) != entrada_do_bm25[id_][:10] for id_ in TESTE)
+    pasta = gravar_retrato(tmp_path / "dados")
+    gravar_llm(pasta, "sonnet", entrada_do_bm25, trocar_os_outros)
+    assert contagem(analisar(pasta, tmp_path / "saida"), "sonnet") == {"melhora": 0, "piora": 0, "igual": 20}
 
 
 def test_concordancia_da_entrada_abaixo_de_90_por_cento_e_erro(tmp_path, entrada_do_bm25):

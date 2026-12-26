@@ -158,6 +158,10 @@ TABELAS = {
         "| Consultas de teste | 410 |",
         "| Fora da população: individual | 100 |",
     ]),
+    "contra_a_entrada": (2, [
+        "| `llm_sonnet`: Reordenamento (Sonnet) | 300 | 66 | 31 | 203 |",
+        "| `llm_local`: Reordenamento (LLM local) | 300 | 58 | 49 | 193 |",
+    ]),
     "nao_medidos": (2, [
         "| vetor_gemma300 na condição dispositivo_sem_ementa | não há cache dessa condição |",
         "| vetor_e5_800 na condição dispositivo_sem_ementa | não há cache dessa condição |",
@@ -186,6 +190,60 @@ def test_resultados_sem_nada_de_fora_dizem_que_tudo_foi_medido(projeto):
     gravar_resultados(exemplo() | {"nao_medidos": []})
     assert site() == 0
     assert gerado("nao_medidos.md") == "Nada ficou sem medir.\n"
+
+
+DESCRICAO_DA_CONTAGEM = ("A contagem é uma descrição feita depois de ver os resultados "
+                         "e não faz parte das hipóteses do protocolo.")
+
+
+def sem_os_bracos(*bracos: str) -> dict:
+    """O exemplo com esses braços cortados de tudo o que eles mediam, e ainda válido."""
+    resultados = exemplo()
+    hipoteses = {"sonnet": {"H5", "H7"}, "local": {"H6", "H7"}}
+    cortadas = set().union(*(hipoteses[braco] for braco in bracos))
+    for braco in bracos:
+        del resultados["metodos"][f"llm_{braco}"], resultados["llm"][braco], resultados["custos"]["llm"][braco]
+        del resultados["custos"]["segundos_por_consulta"][f"llm_{braco}"]
+    resultados["comparacoes"] = [c for c in resultados["comparacoes"] if c["hipotese"] not in cortadas]
+    resultados["nao_medidos"] += [{"o_que": o_que, "motivo": "cortado"}
+                                  for o_que in (*(f"llm_{braco}" for braco in bracos), *sorted(cortadas))]
+    assert dados.validar_resultados(resultados) == []
+    return resultados
+
+
+def fragmento_da_contagem() -> str:
+    assert Path("docs/_gerado/contra_a_entrada.md").is_file(), "o comando não gerou o fragmento da contagem"
+    return gerado("contra_a_entrada.md")
+
+
+def test_a_tabela_contra_a_entrada_diz_o_que_conta_e_segue_a_ordem_dos_bracos(projeto):
+    resultados = exemplo()
+    resultados["llm"] = dict(reversed(resultados["llm"].items()))
+    gravar_resultados(resultados)
+    assert site() == 0
+    fragmento = fragmento_da_contagem()
+    assert DESCRICAO_DA_CONTAGEM in fragmento
+    assert "| Método | Consultas | Melhora | Piora | Igual |\n" in fragmento
+    assert linhas_da_tabela(fragmento) == [
+        "| `llm_sonnet`: Reordenamento (Sonnet) | 300 | 66 | 31 | 203 |",
+        "| `llm_local`: Reordenamento (LLM local) | 300 | 58 | 49 | 193 |"]
+
+
+@pytest.mark.parametrize("cortado, linha", [
+    ("local", "| `llm_sonnet`: Reordenamento (Sonnet) | 300 | 66 | 31 | 203 |"),
+    ("sonnet", "| `llm_local`: Reordenamento (LLM local) | 300 | 58 | 49 | 193 |")])
+def test_com_um_braco_so_a_tabela_contra_a_entrada_tem_uma_linha(projeto, cortado, linha):
+    gravar_resultados(sem_os_bracos(cortado))
+    assert site() == 0
+    assert linhas_da_tabela(fragmento_da_contagem()) == [linha]
+    assert DESCRICAO_DA_CONTAGEM in fragmento_da_contagem()
+
+
+def test_sem_braco_nenhum_o_fragmento_diz_que_nada_foi_medido_e_nao_tem_tabela(projeto):
+    gravar_resultados(sem_os_bracos("sonnet", "local"))
+    assert site() == 0
+    fragmento = fragmento_da_contagem()
+    assert "Nada foi medido" in fragmento and "|" not in fragmento
 
 
 # -- as frases -----------------------------------------------------------------------------------------------------
@@ -681,6 +739,13 @@ def test_sem_interpretacao_o_que_depende_do_resultado_esta_marcado(nome):
 def test_a_pagina_de_resultados_diz_de_onde_a_fusao_partiu_logo_depois_da_tabela_dos_metodos():
     assert ("{{< include _gerado/metodos.md >}}\n\n{{< include _gerado/entradas_da_fusao.md >}}\n"
             in pagina("resultados"))
+
+
+def test_a_pagina_de_resultados_traz_a_contagem_contra_a_entrada_numa_secao_logo_depois_da_h7():
+    secoes = re.split(r"\n(?=##+ )", pagina("resultados"))
+    [h7] = [n for n, secao in enumerate(secoes) if secao.startswith("### H7")]
+    assert secoes[h7 + 1].startswith("## ")
+    assert inclusoes(secoes[h7 + 1]) == ["_gerado/contra_a_entrada.md"]
 
 
 def test_a_pagina_inicial_diz_o_andamento_antes_da_pergunta():

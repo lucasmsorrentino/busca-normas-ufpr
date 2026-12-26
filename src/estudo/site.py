@@ -10,7 +10,8 @@ O que ele grava, além de rodar `quarto render docs` (menos com `--sem-render`):
   `mrr_10_superior`), `comparacoes.H1.dispositivo.diferenca`, `vazamento.bm25.dispositivo.inteiro.diferenca`,
   `cortes.decada.1990.fusao`, `dados.divisao.dispositivo.t300.fora_dos_trechos_pct` e `proveniencia.commit`;
 - `docs/_gerado/`, refeita do zero: as tabelas (`metodos`, `comparacoes`, `vazamento`, `cortes`, `custos`,
-  `populacao` e `nao_medidos`), a frase de cada hipótese (`hipotese_h1` a `hipotese_h7`, e todas em `hipoteses`), o
+  `populacao`, `nao_medidos` e `contra_a_entrada`, a contagem de consultas que cada braço do reordenamento melhora,
+  piora e deixa igual), a frase de cada hipótese (`hipotese_h1` a `hipotese_h7`, e todas em `hipoteses`), o
   dicionário de `data/LEIAME.md` (`dados_leiame`), um fragmento por figura (`figura_escada` e as demais) e, em
   `figuras/`, a cópia das figuras e das descrições que estão na pasta `figuras` ao lado dos resultados. Vão também:
   - `entradas_da_fusao`: de que rankings a fusão aprendida partiu (os que têm coluna `rpos_<nome>` na chave `fusao` dos
@@ -52,7 +53,14 @@ from datetime import datetime
 from itertools import zip_longest
 from pathlib import Path
 
-from estudo.dados import CASOS_DAS_HIPOTESES, HIPOTESES, gravar_json, ler_nao_medido, validar_resultados
+from estudo.dados import (
+    BRACOS_DO_LLM,
+    CASOS_DAS_HIPOTESES,
+    HIPOTESES,
+    gravar_json,
+    ler_nao_medido,
+    validar_resultados,
+)
 
 # Os caminhos são relativos à pasta corrente, que é a raiz do repositório.
 DOCS = Path("docs")
@@ -90,6 +98,12 @@ PEDIDO_DE_VARIAVEL = re.compile(r"(?<!\{)\{\{<\s*var\s+([^\s>]+)\s*>\}\}")
 MARCA_DO_QUE_FALTA = "A ESCREVER DEPOIS DOS RESULTADOS"
 FRASE_DO_ANDAMENTO = ("Este estudo está em andamento: parte dos textos e das medidas ainda não entrou. "
                       "Os métodos sem medida estão listados no [método](metodo.qmd).")
+
+# O que vai junto da tabela da contagem de cada braço contra a entrada dele.
+FRASE_DA_CONTAGEM = (
+    "Em cada consulta da amostra, compara-se a MRR@10 da ordem do modelo com a da ordem de entrada que ele recebeu. "
+    "Quando o modelo falhou, vale a de entrada, e a consulta conta como igual. A contagem é uma descrição feita depois "
+    "de ver os resultados e não faz parte das hipóteses do protocolo.")
 
 MARCA_DE_INICIO = "<!-- resultados:inicio -->"
 MARCA_DE_FIM = "<!-- resultados:fim -->"
@@ -284,10 +298,22 @@ def _tabela_de_nao_medidos(resultados: dict) -> str:
         ["O que", "Motivo"], [[_valor(n["o_que"]), _valor(n["motivo"])] for n in resultados["nao_medidos"]])
 
 
+def _tabela_contra_a_entrada(resultados: dict) -> str:
+    """A contagem de cada braço que há, na ordem de `BRACOS_DO_LLM`, com a frase que diz o que ela é."""
+    llm = resultados["llm"]
+    linhas = [
+        [_metodo(f"llm_{braco}"), _inteiro(llm[braco]["n"])]
+        + [_inteiro(llm[braco]["contra_a_entrada"][campo]) for campo in ("melhora", "piora", "igual")]
+        for braco in BRACOS_DO_LLM if braco in llm]
+    if not linhas:
+        return "Nada foi medido: os resultados não têm braço do reordenamento.\n"
+    return f"{FRASE_DA_CONTAGEM}\n\n" + _tabela(["Método", "Consultas", "Melhora", "Piora", "Igual"], linhas)
+
+
 TABELAS = {
     "metodos": _tabela_de_metodos, "comparacoes": _tabela_de_comparacoes, "vazamento": _tabela_de_vazamento,
     "cortes": _tabelas_de_cortes, "custos": _tabela_de_custos, "populacao": _tabela_de_populacao,
-    "nao_medidos": _tabela_de_nao_medidos}
+    "nao_medidos": _tabela_de_nao_medidos, "contra_a_entrada": _tabela_contra_a_entrada}
 
 
 # -- as hipóteses ----------------------------------------------------------------------------------------------------

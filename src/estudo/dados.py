@@ -65,8 +65,11 @@ pode ter outras chaves além das ditas aqui:
   citada;
 - cada caso de `CASOS_DAS_HIPOTESES` está em `comparacoes` ou em `nao_medidos`, nunca nos dois. Em `nao_medidos`, a
   hipótese sem condição vale para todos os casos dela;
-- `llm`: por braço de `BRACOS_DO_LLM`, `modelo` (texto), `servico` (objeto), `n`, `falhas` e `concordancia_da_entrada` (de 0
-  a 1). O braço está aqui se, e só se, o método `llm_<braço>` está em `metodos`;
+- `llm`: por braço de `BRACOS_DO_LLM`, `modelo` (texto), `servico` (objeto), `n`, `falhas`, `concordancia_da_entrada` (de 0
+  a 1) e `contra_a_entrada`, um objeto com as contagens `melhora`, `piora` e `igual`: em quantas consultas a MRR@10 da
+  ordem do modelo é maior, menor ou igual à da ordem de entrada guardada no cache. Na falha do modelo vale a ordem de
+  entrada, e a consulta conta como igual. As três somam o `n`. O braço está aqui se, e só se, o método `llm_<braço>` está
+  em `metodos`;
 - `custos`: `segundos_por_consulta`, de método para número, e `llm`, com os mesmos braços da chave `llm`, cada um com
   `tokens_entrada`, `tokens_saida`, `segundos` e `falhas`. Nenhum desses números é negativo;
 - `dados`: em `decada`, por década de quatro algarismos, a contagem de atos de cada `situacao` de `DOMINIOS`, todas
@@ -670,7 +673,9 @@ _CAMPOS_DA_COMPARACAO = {"hipotese": _HIPOTESE, "a": _METODO, "b": _METODO, "con
 _CAMPOS_DO_VAZAMENTO = {"metodo": _METODO, "de": _CONDICAO, "para": _CONDICAO} | _CAMPOS_DA_DIFERENCA
 _CAMPOS_DO_NAO_MEDIDO = {"o_que": _O_QUE, "motivo": _TEXTO_ESCRITO}
 _CAMPOS_DO_BRACO = {
-    "modelo": _TEXTO, "servico": _OBJETO, "n": _CONTAGEM, "falhas": _CONTAGEM, "concordancia_da_entrada": _PARCELA}
+    "modelo": _TEXTO, "servico": _OBJETO, "n": _CONTAGEM, "falhas": _CONTAGEM, "concordancia_da_entrada": _PARCELA,
+    "contra_a_entrada": _OBJETO}
+_CAMPOS_DA_CONTAGEM_CONTRA_A_ENTRADA = dict.fromkeys(("melhora", "piora", "igual"), _CONTAGEM)
 _CAMPOS_DOS_CUSTOS = {"segundos_por_consulta": _OBJETO, "llm": _OBJETO}
 _CAMPOS_DO_CUSTO_DO_BRACO = dict.fromkeys(("tokens_entrada", "tokens_saida", "segundos", "falhas"), _NAO_NEGATIVO)
 _CAMPOS_DA_DECADA = dict.fromkeys(DOMINIOS["situacao"], _CONTAGEM)
@@ -844,12 +849,29 @@ def _conferir_nao_medidos(nao_medidos: list, metodos: Mapping, comparacoes: list
     return problemas
 
 
+def _conferir_contra_a_entrada(lugar: str, braco: object) -> list[str]:
+    """A contagem de um braço: os três campos, e a soma deles igual ao `n` do braço.
+
+    Sem o objeto, quem avisa é a conferência do braço. A soma só se confere com os quatro números certos.
+    """
+    if not isinstance(braco, dict) or not isinstance(contagem := braco.get("contra_a_entrada"), dict):
+        return []
+    lugar = f"{lugar}.contra_a_entrada"
+    if problemas := _conferir_campos(lugar, contagem, _CAMPOS_DA_CONTAGEM_CONTRA_A_ENTRADA):
+        return problemas
+    soma, n = sum(contagem[campo] for campo in _CAMPOS_DA_CONTAGEM_CONTRA_A_ENTRADA), braco.get("n")
+    if _CONTAGEM[0](n) and soma != n:
+        return [f"{lugar}: melhora, piora e igual somam {soma}, e o n do braço é {n}"]
+    return []
+
+
 def _conferir_llm(llm: Mapping, metodos: Mapping) -> list[str]:
     problemas = []
     for braco, valor in llm.items():
         if braco not in BRACOS_DO_LLM:
             problemas.append(f"llm.{braco}: não é um braço do reordenamento ({', '.join(BRACOS_DO_LLM)})")
         problemas += _conferir_campos(f"llm.{braco}", valor, _CAMPOS_DO_BRACO)
+        problemas += _conferir_contra_a_entrada(f"llm.{braco}", valor)
     for braco in BRACOS_DO_LLM:
         if braco in llm and f"llm_{braco}" not in metodos:
             problemas.append(f"llm.{braco}: falta o método llm_{braco} em metodos")

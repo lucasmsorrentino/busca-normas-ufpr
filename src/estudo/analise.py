@@ -30,6 +30,8 @@ O que convém saber para ler os resultados:
 - as entradas da `fusao` são todos os rankings do dispositivo, com o do `rrf`;
 - as comparações de um braço do reordenamento saem só do cache dele, nas consultas da amostra: a entrada é a que o modelo
   recebeu, e não a de agora;
+- em `llm`, a `contra_a_entrada` de cada braço conta, na amostra, as consultas em que a MRR@10 da ordem do modelo fica
+  maior, menor ou igual à da entrada do cache. É descrição, fora das hipóteses;
 - em `vazamento`, a diferença é a de `para` menos a de `de`, em cada par de condições medidas;
 - `dados.corte` conta só os atos com `situacao` `ok`, porque os outros têm `nenhum` na tabela;
 - a década é a do ano do ato ou, sem ano no título, a do ano da publicação;
@@ -334,6 +336,18 @@ def _custo_do_braco(braco: _Braco) -> dict:
     return custo
 
 
+def _contra_a_entrada(da_tarefa: _Tarefa, braco: _Braco, do_modelo: Sequence[float]) -> dict[str, int]:
+    """Em quantas consultas da amostra a ordem do modelo tem MRR@10 maior, menor ou igual à da entrada do cache.
+
+    `do_modelo` é a MRR@10 da ordem dele em cada consulta. Na falha, o cache guarda a ordem de entrada: conta como igual.
+    """
+    da_entrada = _por_consulta(da_tarefa, braco.entrada, braco.consultas)["mrr_10"]
+    pares = list(zip(do_modelo, da_entrada, strict=True))
+    return {"melhora": sum(modelo > entrada for modelo, entrada in pares),
+            "piora": sum(modelo < entrada for modelo, entrada in pares),
+            "igual": sum(modelo == entrada for modelo, entrada in pares)}
+
+
 # -- as escolhas ---------------------------------------------------------------------------------------------------
 def _o_melhor(notas: Mapping[str, float], candidatos: Sequence[str]) -> str:
     """O candidato de maior nota, entre os medidos; no empate, o primeiro na ordem dada."""
@@ -545,7 +559,9 @@ def analisar(pasta: Path, saida: Path) -> dict:
         "fusao": pesos_da_fusao,
         "llm": {nome: {"modelo": braco.ficha["modelo"], "servico": braco.ficha["servico"], "n": len(braco.linhas),
                        "falhas": sum(linha["falha"] for linha in braco.linhas),
-                       "concordancia_da_entrada": concordancias[nome]} for nome, braco in bracos.items()},
+                       "concordancia_da_entrada": concordancias[nome],
+                       "contra_a_entrada": _contra_a_entrada(da_tarefa, braco, notas[f"llm_{nome}", PRINCIPAL]["mrr_10"])}
+                for nome, braco in bracos.items()},
         "custos": {"etapas_segundos": rodada.segundos, "segundos_por_consulta": rodada.tempos_por_consulta(),
                    "placa": placa, "llm": {nome: _custo_do_braco(braco) for nome, braco in bracos.items()}},
         "nao_medidos": [{"o_que": o_que, "motivo": motivo} for o_que, motivo in rodada.motivos.items()],

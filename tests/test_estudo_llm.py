@@ -6,11 +6,14 @@ direito, a ordem gravada sairia outra.
 """
 
 import copy
+import errno
 import io
+import itertools
 import json
 import os
 import re
 import subprocess
+import time
 from datetime import UTC, datetime
 from http.client import IncompleteRead, RemoteDisconnected
 from pathlib import Path
@@ -916,6 +919,124 @@ def test_a_sonda_imprime_o_modelo_que_respondeu(rodadas, capsys, braco):
 def test_a_sonda_com_erro_do_servico_sai_com_1(rodadas, capsys, braco):
     assert _comando(Servico(braco, lambda pedido: ERRO_DE[braco]), "--sonda") == 1
     assert "erro do serviço" in capsys.readouterr().err
+
+
+# -- a troca do arquivo negada-------------------------------------------------------------------------------------
+# No Windows, a troca do cache pelo arquivo novo é negada enquanto outro programa tem o cache aberto.
+@pytest.fixture
+def parede(monkeypatch):
+    """A hora e a espera postiças: dormir só adianta a hora, que vem na posição 0."""
+    hora = [0.0]
+
+    def dormir(segundos):
+        hora[0] += segundos
+        assert hora[0] < 60, "a troca está sendo repetida sem fim"
+
+    monkeypatch.setattr(time, "sleep", dormir)
+    monkeypatch.setattr(time, "monotonic", lambda: hora[0])
+    return hora
+
+
+def _negar_a_troca(monkeypatch, braco, enquanto, erro=None):
+    """A troca que põe o cache no lugar falha enquanto `enquanto()` disser que sim. As outras seguem."""
+    trocar = os.replace
+
+    def negada(origem, destino):
+        if Path(destino).name == dados.cache_llm(braco) and enquanto():
+            raise erro or PermissionError(errno.EACCES, "Acesso negado")
+        trocar(origem, destino)
+
+    monkeypatch.setattr(os, "replace", negada)
+
+
+def _nas_primeiras(vezes):
+    contagem = itertools.count()
+    return lambda: next(contagem) < vezes
+
+
+def _arquivos_do_cache(pasta, braco):
+    """Os bytes das linhas e da ficha."""
+    caminho = pasta / dados.cache_llm(braco)
+    return caminho.read_bytes(), caminho.with_suffix(".json").read_bytes()
+
+
+def test_a_troca_negada_duas_vezes_nao_derruba_a_rodada_nem_repete_consulta(
+        entrada, pasta, parede, monkeypatch, capsys, braco):
+    _negar_a_troca(monkeypatch, braco, _nas_primeiras(2))
+    servico = Servico(braco)
+    assert _rodada(servico, entrada, "--saida", pasta) == 0
+    assert sorted(map(_consulta_do, servico.pedidos)) == sorted(DO_TESTE)
+    assert set(_gravadas(pasta, braco)) == DO_TESTE
+    assert "faltam 0 consultas" in capsys.readouterr().out
+
+
+def test_o_cache_preso_por_tres_segundos_nao_derruba_a_rodada(entrada, pasta, parede, monkeypatch, braco):
+    _negar_a_troca(monkeypatch, braco, lambda: parede[0] < 3)
+    servico = Servico(braco)
+    assert _rodada(servico, entrada, "--saida", pasta) == 0
+    assert len(servico.pedidos) == 8
+    assert set(_gravadas(pasta, braco)) == DO_TESTE
+
+
+def test_a_troca_negada_nao_muda_um_byte_dos_arquivos(entrada, tmp_path, parede, monkeypatch, braco):
+    sem_erro, com_erro = tmp_path / "sem_erro", tmp_path / "com_erro"
+    assert _rodada(Servico(braco), entrada, "--saida", sem_erro) == 0
+    _negar_a_troca(monkeypatch, braco, _nas_primeiras(2))
+    assert _rodada(Servico(braco), entrada, "--saida", com_erro) == 0
+    assert _arquivos_do_cache(com_erro, braco) == _arquivos_do_cache(sem_erro, braco)
+
+
+def test_a_troca_negada_sem_fim_sai_com_erro_em_ate_10_segundos_com_o_cache_anterior_inteiro(
+        entrada, pasta, parede, monkeypatch, capsys, braco):
+    assert _rodada(Servico(braco), entrada, "--saida", pasta, "--teto-chamadas", 3) == 0
+    antes = (pasta / dados.cache_llm(braco)).read_bytes()
+    _negar_a_troca(monkeypatch, braco, lambda: True)
+    servico = Servico(braco)
+    assert _rodada(servico, entrada, "--saida", pasta) == 1
+    assert 3 <= parede[0] <= 10, "o erro sobe depois de insistir por alguns segundos, e não passa de 10"
+    assert (pasta / dados.cache_llm(braco)).read_bytes() == antes
+    assert len(servico.pedidos) == 1
+    assert "Acesso negado" in capsys.readouterr().err
+
+
+def test_outro_erro_de_disco_na_troca_sobe_na_primeira_vez(entrada, pasta, parede, monkeypatch, capsys, braco):
+    assert _rodada(Servico(braco), entrada, "--saida", pasta, "--teto-chamadas", 3) == 0
+    antes = (pasta / dados.cache_llm(braco)).read_bytes()
+    # Só a primeira troca falha: quem repetisse gravaria na segunda e sairia com 0.
+    _negar_a_troca(monkeypatch, braco, _nas_primeiras(1), OSError(errno.ENOSPC, "Disco cheio"))
+    servico = Servico(braco)
+    assert _rodada(servico, entrada, "--saida", pasta) == 1
+    assert parede[0] == 0
+    assert (pasta / dados.cache_llm(braco)).read_bytes() == antes
+    assert len(servico.pedidos) == 1
+    assert "Disco cheio" in capsys.readouterr().err
+
+
+# As três consultas do sorteio com a resposta fora do formato: a ordem é a de entrada, e o motivo leva acento e aspas
+# angulares, que vão para o arquivo como estão.
+LINHAS_DE_TRES_FALHAS = (
+    '{"consulta_id": "ato-02", '
+    '"candidatos": ["ato-02", "ato-03", "ato-04", "ato-05", "ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11"], '
+    '"ordem": ["ato-02", "ato-03", "ato-04", "ato-05", "ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11"], '
+    '"falha": true, "motivo": "falta a linha «ordem: ...» só com os números", "tokens_entrada": 2100, '
+    '"tokens_saida": 32, "segundos": 1.5, "modelo": "gemma4:e4b"}\n'
+    '{"consulta_id": "ato-03", '
+    '"candidatos": ["ato-03", "ato-04", "ato-05", "ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11", "ato-12"], '
+    '"ordem": ["ato-03", "ato-04", "ato-05", "ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11", "ato-12"], '
+    '"falha": true, "motivo": "falta a linha «ordem: ...» só com os números", "tokens_entrada": 2100, '
+    '"tokens_saida": 32, "segundos": 1.5, "modelo": "gemma4:e4b"}\n'
+    '{"consulta_id": "ato-06", '
+    '"candidatos": ["ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11", "ato-12", "ato-01", "ato-02", "ato-03"], '
+    '"ordem": ["ato-06", "ato-07", "ato-08", "ato-09", "ato-10", "ato-11", "ato-12", "ato-01", "ato-02", "ato-03"], '
+    '"falha": true, "motivo": "falta a linha «ordem: ...» só com os números", "tokens_entrada": 2100, '
+    '"tokens_saida": 32, "segundos": 1.5, "modelo": "gemma4:e4b"}\n'
+)
+
+
+def test_sem_erro_as_linhas_do_cache_saem_byte_a_byte(entrada, pasta):
+    assert _rodada(Servico("local", lambda pedido: "não sei"), entrada, "--saida", pasta, "--amostra", 3) == 0
+    assert (pasta / dados.cache_llm("local")).read_bytes() == LINHAS_DE_TRES_FALHAS.encode("utf-8")
+    assert sorted(arquivo.name for arquivo in pasta.iterdir()) == ["llm_reordenar_local.json", "llm_reordenar_local.jsonl"]
 
 
 # -- rank_llm ------------------------------------------------------------------------------------------------------

@@ -30,6 +30,10 @@ vale naquela consulta. Limite do plano, rede e tempo esgotado são erro do servi
 parecer que não muda a ordem. A consulta com erro fica sem linha, a rodada para depois de três erros seguidos, e rodar o
 mesmo comando de novo pede só o que falta. O cache só está completo quando o comando diz que faltam 0 consultas.
 
+No Windows, a troca do cache pelo arquivo novo é negada enquanto outro programa o tem aberto. A troca é repetida por cerca
+de cinco segundos: liberado o arquivo nesse tempo, a rodada segue sem pedir a consulta outra vez. Depois disso o comando
+sai com erro, o cache anterior fica inteiro e a consulta que não entrou é pedida de novo na chamada seguinte.
+
 O Claude Code acrescenta a cada pedido um contexto próprio (a data, a pasta, o sistema), que entra nos tokens de entrada.
 """
 
@@ -63,6 +67,9 @@ CARACTERES_POR_CANDIDATO = 600
 SEMENTE = 2027
 TEMPO_MAXIMO_S = 300
 ERROS_SEGUIDOS = 3
+# A troca do cache negada se repete depois de uma espera: perto de cinco segundos no total, e depois o erro sobe.
+TROCAS_REPETIDAS = 50
+ESPERA_DA_TROCA_S = 0.1
 PERGUNTA_DA_SONDA = "Responda só com a palavra: ok"
 SERVIDOR_LOCAL = "http://127.0.0.1:11434"
 MODELO_LOCAL = "gemma4:e4b"
@@ -270,6 +277,17 @@ def _somar(linhas: list[dict], pedidas: int) -> dict:
     return totais
 
 
+def _trocar(novo: Path, caminho: Path) -> None:
+    """Põe `novo` no lugar de `caminho`. No Windows o acesso é negado enquanto outro programa lê o arquivo."""
+    for _ in range(TROCAS_REPETIDAS):
+        try:
+            os.replace(novo, caminho)
+            return
+        except PermissionError:
+            time.sleep(ESPERA_DA_TROCA_S)
+    os.replace(novo, caminho)
+
+
 def _gravar(caminho: Path, ficha: dict, linhas: list[dict], pedidas: int) -> None:
     """Grava a ficha e depois as linhas, na ordem da consulta: cache sem ficha não existe nem se a gravação cair."""
     modelos = {nome for linha in linhas for nome in linha["modelo"].split(",")}
@@ -279,7 +297,7 @@ def _gravar(caminho: Path, ficha: dict, linhas: list[dict], pedidas: int) -> Non
     provisorio.write_text("".join(
         json.dumps(linha, ensure_ascii=False) + "\n" for linha in sorted(linhas, key=lambda linha: linha["consulta_id"])),
         encoding="utf-8", newline="\n")
-    os.replace(provisorio, caminho)
+    _trocar(provisorio, caminho)
 
 
 def _retomar(caminho: Path, braco: str, ficha: dict, pedidos: list[_Pedido]) -> tuple[list[dict], dict]:
