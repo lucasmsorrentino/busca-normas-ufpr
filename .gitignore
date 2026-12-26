@@ -4,6 +4,7 @@ docs/_site/
 docs/_gerado/
 docs/_variables.yml
 docs/.quarto/
+docs/.gitignore
 
 # ambiente e caches
 .venv/

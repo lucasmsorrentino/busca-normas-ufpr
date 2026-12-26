@@ -8,7 +8,7 @@ O que ele grava, além de rodar `quarto render docs` (menos com `--sem-render`):
 - `docs/_variables.yml`: os números soltos, já com vírgula decimal, para `{{< var ... >}}`. Os nomes seguem as chaves
   dos resultados, por exemplo `populacao.teste`, `metodos.bm25.dispositivo.mrr_10` (e `mrr_10_inferior` e
   `mrr_10_superior`), `comparacoes.H1.dispositivo.diferenca`, `vazamento.bm25.dispositivo.inteiro.diferenca`,
-  `cortes.decada.1990.fusao`, `dados.divisao.dispositivo.t300.fora_dos_trechos_pct` e `proveniencia.commit`;
+  `cortes.conselho.CEPE.fusao`, `dados.divisao.dispositivo.t300.fora_dos_trechos_pct` e `proveniencia.commit`;
 - `docs/_gerado/`, refeita do zero: as tabelas (`metodos`, `comparacoes`, `vazamento`, `cortes`, `custos`,
   `populacao`, `nao_medidos` e `contra_a_entrada`, a contagem de consultas que cada braço do reordenamento melhora,
   piora e deixa igual), a frase de cada hipótese (`hipotese_h1` a `hipotese_h7`, e todas em `hipoteses`), o
@@ -35,12 +35,14 @@ origem contra os resultados: texto igual e cada número com até 0,005 de difere
 
 Depois de gravar as variáveis e antes do render, o comando lê os `.qmd` de `docs/` (não os das subpastas) e confere cada
 `{{< var nome >}}`, com ou sem espaços dentro das chaves e também em bloco de código, contra os nomes que acabou de
-gravar. O Quarto não falha com um nome que não existe: publica a página com um marcador no lugar do número. Por isso o
-comando para, sem rodar o render, e diz de uma vez a página, a linha e o nome de cada um. A forma de três chaves,
-`{{{< var nome >}}}`, com que o Quarto mostra o código sem trocar, não é conferida.
+gravar. O Quarto não falha com um nome que não existe: publica a página com um marcador no lugar do número. O mesmo faz
+com um nome em que alguma parte é só de algarismos, como o ano de uma década, ainda que a variável esteja gravada:
+esse nome ele não lê, e o comando o recusa. Nos dois casos o comando para, sem rodar o render, e diz de uma vez a
+página, a linha e o nome de cada um. A forma de três chaves, `{{{< var nome >}}}`, com que o Quarto mostra o código sem
+trocar, não é conferida.
 
-Saídas: 0 quando terminou; 1 quando algo não confere, uma página pede variável que não existe ou o render falhou; 2 quando
-a opção não existe; 3 quando o Quarto não está instalado (os fragmentos ficam gerados).
+Saídas: 0 quando terminou; 1 quando algo não confere, uma página pede variável que não existe ou que o Quarto não lê, ou
+o render falhou; 2 quando a opção não existe; 3 quando o Quarto não está instalado (os fragmentos ficam gerados).
 """
 
 import argparse
@@ -76,7 +78,8 @@ METRICAS = ("recall_1", "recall_10", "mrr_10")
 # Por corte: o título da tabela e o da primeira coluna.
 CORTES = {
     "conselho": ("Por conselho", "Conselho"), "decada": ("Por década", "Década"),
-    "verbo": ("Pelo primeiro verbo da ementa", "Verbo"), "ocr": ("Com e sem OCR", "OCR")}
+    "verbo": ("Pelo primeiro verbo da ementa", "Verbo"), "ocr": ("Com e sem OCR", "OCR"),
+    "cabecalho": ("Com o cabeçalho retirado ou mantido", "Cabeçalho")}
 ROTULOS_DA_POPULACAO = {
     "atos": "Atos na população", "dev": "Consultas de desenvolvimento", "teste": "Consultas de teste",
     "fora": "Fora da população", "anotadas": "Consultas que perderam a anotação de situação"}
@@ -482,17 +485,23 @@ def _gerar(resultados: dict, figuras: Path) -> dict:
 
 
 def _conferir_paginas(variaveis: dict) -> None:
-    """Falha quando uma página pede uma variável que não foi gravada, e diz todas as que faltam."""
+    """Falha quando uma página pede uma variável que não foi gravada ou cujo nome o Quarto não lê, e diz todas."""
     nomes = {".".join(caminho) for caminho, _ in _folhas(variaveis)}
-    faltam = []
+    recusados = []
     for pagina in sorted(DOCS.glob("*.qmd")):
         texto = pagina.read_text(encoding="utf-8-sig")
         for pedido in PEDIDO_DE_VARIAVEL.finditer(texto):
-            if pedido[1] not in nomes:
-                linha = texto.count("\n", 0, pedido.start()) + 1
-                faltam.append(f"{pagina.as_posix()}, linha {linha}: a variável «{pedido[1]}» não existe")
-    if faltam:
-        raise ErroDoSite("\n".join(["há página que pede variável que não existe", *faltam]))
+            nome = pedido[1]
+            if any(map(str.isdecimal, nome.split("."))):
+                problema = f"o Quarto não lê o nome da variável «{nome}», que tem uma parte só de algarismos"
+            elif nome not in nomes:
+                problema = f"a variável «{nome}» não existe"
+            else:
+                continue
+            linha = texto.count("\n", 0, pedido.start()) + 1
+            recusados.append(f"{pagina.as_posix()}, linha {linha}: {problema}")
+    if recusados:
+        raise ErroDoSite("\n".join(["há página com pedido de variável que sairia sem o número", *recusados]))
 
 
 def _ler_resultados(caminho: Path) -> dict:

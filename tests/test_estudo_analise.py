@@ -97,16 +97,19 @@ def linha(id_, ementa, ocr=0, cabecalho=0, texto="", **mudancas):
         "url_pdf": endereco, "situacao": "ok", "efeito": "geral"} | mudancas
 
 
-def gravar_retrato(pasta, ementas=None, dispositivos=None, atos=ATOS):
+def gravar_retrato(pasta, ementas=None, dispositivos=None, atos=ATOS, cortes=None):
     """Grava em `pasta` um retrato válido, sem cache, e devolve a pasta.
 
     `ementas` troca a ementa na tabela, e não no texto, que continua o do ato. `dispositivos` troca o dispositivo.
+    `cortes` troca o `corte`, que é `resolve`: no ato com `nenhum`, o dispositivo é o texto inteiro.
     """
     linhas, textos = [], {}
     for id_, _, tipo, ocr, ementa in atos:
         cabecalho = f"RESOLUÇÃO DE {id_}\n{ementa}\nO CONSELHO, no uso das atribuições, RESOLVE:\n"
         textos[id_] = cabecalho + (dispositivos or {}).get(id_, dispositivo(tipo, ementa))
-        linhas.append(linha(id_, (ementas or {}).get(id_, ementa), ocr, len(cabecalho), textos[id_]))
+        corte = (cortes or {}).get(id_, "resolve")
+        inicio = 0 if corte == "nenhum" else len(cabecalho)
+        linhas.append(linha(id_, (ementas or {}).get(id_, ementa), ocr, inicio, textos[id_], corte=corte))
     # Três atos de fora da população: sem PDF, sem texto e de efeito individual.
     linhas += [
         linha("coplad-resolucao-91-1993", "Aprova o plano de obras do ano seguinte.", corte="nenhum", situacao="sem_pdf"),
@@ -141,6 +144,10 @@ def gravar_denso(pasta, configuracao, condicao, posicao, faltam=(), **mudancas):
     dados.gravar_json(base.with_suffix(".json"), {
         "insumos": dados.insumos(pasta), "sha256_trechos": lexical.impressao_dos_trechos(trechos), "segundos": 40.0,
         "segundos_consultas": 6.0, "equipamento": "placa de teste"} | mudancas)
+
+
+# Um ato sem corte, dos que já repetem a ementa nos artigos.
+UM_SEM_CORTE = {"concur-resolucao-1-2005": "nenhum"}
 
 
 def gravar_vetores(pasta, faltam=()):
@@ -378,12 +385,37 @@ def test_os_cortes_tem_o_n_e_a_mrr_de_cada_metodo(sem_cache):
         # O sexto verbo é o primeiro, em ordem alfabética, dos seis que aparecem uma vez.
         "verbo": {"dispõe": (4, 0.0), "aprova": (3, 1.0), "fixa": (3, 1.0), "altera": (2, 1.0), "cria": (2, 1.0),
                   "autoriza": (1, 1.0), "outros": (5, 1.0)},
-        "ocr": {"com": (4, 3 / 4), "sem": (16, 13 / 16)}}
+        "ocr": {"com": (4, 3 / 4), "sem": (16, 13 / 16)},
+        # Todos os atos deste retrato têm corte: o grupo sem ele não tem consulta.
+        "cabecalho": {"retirado": (20, 16 / 20)}}
     assert {grupo: set(valores) for grupo, valores in cortes.items()} == {g: set(v) for g, v in certos.items()}
     for grupo, valores in certos.items():
         for nome, certo in valores.items():
             assert cortes[grupo][nome] == pytest.approx(certo), (grupo, nome)
     assert set(resultados["cortes"]["ocr"]["com"]) == {"n", "bm25", "fusao"}
+
+
+def pelo_cabecalho(resultados):
+    """O `n` e a MRR@10 do `bm25` de cada grupo do corte pelo cabeçalho, dos resultados que o trazem."""
+    return {grupo: (corte["n"], corte["bm25"]) for grupo, corte in resultados["cortes"].get("cabecalho", {}).items()}
+
+
+def test_o_corte_pelo_cabecalho_separa_os_atos_sem_corte_dos_outros(tmp_path):
+    # Um ato fácil e um mudo sem corte. No documento deles vai a ementa, e o mudo passa a ser achado.
+    sem_corte = {"cepe-resolucao-2-1995": "nenhum", "cepe-resolucao-7-1999": "nenhum"}
+    achados = pelo_cabecalho(analisar(gravar_retrato(tmp_path / "dados", cortes=sem_corte), tmp_path / "saida"))
+    # Das 18 consultas dos outros atos, 3 são mudas.
+    assert set(achados) == {"mantido", "retirado"}
+    assert achados["mantido"] == pytest.approx((2, 1.0))
+    assert achados["retirado"] == pytest.approx((18, 15 / 18))
+
+
+def test_os_cortes_por_resolve_e_por_artigo_caem_no_mesmo_grupo_do_cabecalho(tmp_path):
+    cortes = {"cepe-resolucao-1-1994": "artigo", "cepe-resolucao-4-2001": "artigo", "cepe-resolucao-7-1999": "nenhum"}
+    achados = pelo_cabecalho(analisar(gravar_retrato(tmp_path / "dados", cortes=cortes), tmp_path / "saida"))
+    assert set(achados) == {"mantido", "retirado"}
+    assert achados["mantido"] == pytest.approx((1, 1.0))
+    assert achados["retirado"] == pytest.approx((19, 16 / 19))
 
 
 def test_os_dados_e_a_populacao_sao_contados(sem_cache):
@@ -450,7 +482,7 @@ def test_os_custos_trazem_o_tempo_de_cada_etapa_e_por_consulta(sem_cache):
 @pytest.fixture(scope="module")
 def com_vetores(tmp_path_factory):
     pasta, saida = tmp_path_factory.mktemp("dados"), tmp_path_factory.mktemp("saida")
-    gravar_vetores(gravar_retrato(pasta))
+    gravar_vetores(gravar_retrato(pasta, cortes=UM_SEM_CORTE))
     analisar(pasta, saida)
     return pasta, saida, gravados(saida)
 
@@ -492,6 +524,9 @@ def test_o_rrf_funde_o_bm25_com_o_vetor_do_ar(com_vetores):
     muda = "cepe-resolucao-7-1999"
     assert ranking_gravado(saida, "rrf_dispositivo")[muda] == ranking_gravado(saida, "vetor_gemma300_dispositivo")[muda]
     assert set(resultados["cortes"]["ocr"]["com"]) == {"n", "bm25", "rrf", "fusao"}
+    pelo = resultados["cortes"].get("cabecalho", {})
+    assert {grupo: set(corte) for grupo, corte in pelo.items()} == dict.fromkeys(
+        ("mantido", "retirado"), {"n", "bm25", "rrf", "fusao"})
 
 
 # Os rankings de que a fusão aprendida parte com os dois vetores no cache. O arquivo de resultados é gravado com as
@@ -759,7 +794,7 @@ def test_trocar_o_gabarito_do_teste_nao_muda_nenhuma_escolha(com_vetores, tmp_pa
     _, saida, resultados = com_vetores
     # Cada ato do teste fica com a ementa do seguinte: a resposta certa de toda consulta do teste passa a ser outra.
     trocadas = {id_: EMENTAS[TESTE[n - 1]] for n, id_ in enumerate(TESTE)}
-    pasta = gravar_retrato(tmp_path / "dados", trocadas)
+    pasta = gravar_retrato(tmp_path / "dados", trocadas, cortes=UM_SEM_CORTE)
     gravar_vetores(pasta)
     analisar(pasta, tmp_path / "saida")
     com_a_troca = gravados(tmp_path / "saida")
@@ -825,7 +860,7 @@ def com_tudo(tmp_path_factory, com_vetores):
     metodo = resultados["escolhas"]["entrada_do_llm"]
     entrada = ranking_gravado(primeira, f"{metodo}_dispositivo")
     pasta, saida = tmp_path_factory.mktemp("dados"), tmp_path_factory.mktemp("saida")
-    gravar_vetores(gravar_retrato(pasta))
+    gravar_vetores(gravar_retrato(pasta, cortes=UM_SEM_CORTE))
     gravar_llm(pasta, "sonnet", entrada, certo_na(1), metodo)
     gravar_llm(pasta, "local", entrada, certo_na(2), metodo)
     analisar(pasta, saida)

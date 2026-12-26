@@ -34,6 +34,8 @@ O que convém saber para ler os resultados:
   maior, menor ou igual à da entrada do cache. É descrição, fora das hipóteses;
 - em `vazamento`, a diferença é a de `para` menos a de `de`, em cada par de condições medidas;
 - `dados.corte` conta só os atos com `situacao` `ok`, porque os outros têm `nenhum` na tabela;
+- `cortes.cabecalho` separa as consultas de teste pelo `corte` do ato: no grupo `mantido`, o dos atos sem corte, o documento
+  do `dispositivo` é o texto inteiro. É descrição: a diferença entre os grupos não se atribui só ao cabeçalho;
 - a década é a do ano do ato ou, sem ano no título, a do ano da publicação;
 - em `dados.divisao`, `fora_dos_trechos` é a parcela que a busca não vê, sempre zero, e `fora_com_descarte`, a que ficaria
   de fora se o pedaço curto fosse descartado, que é só medida. As duas faltam na divisão com sobreposição;
@@ -433,7 +435,9 @@ def _cortes(da_tarefa: _Tarefa, notas: Mapping) -> dict:
     verbos = _verbos(da_tarefa.teste)
     grupos: dict[str, Callable[[str], str]] = {
         "conselho": lambda id_: por_id[id_]["conselho"] or SEM_CONSELHO, "decada": lambda id_: _decada(por_id[id_]),
-        "verbo": verbos.__getitem__, "ocr": lambda id_: "com" if por_id[id_]["paginas_ocr"] else "sem"}
+        "verbo": verbos.__getitem__, "ocr": lambda id_: "com" if por_id[id_]["paginas_ocr"] else "sem",
+        # No ato sem corte, o documento do dispositivo é o texto inteiro, com o cabeçalho.
+        "cabecalho": lambda id_: "mantido" if por_id[id_]["corte"] == "nenhum" else "retirado"}
     medidos = {m: notas[m, PRINCIPAL]["mrr_10"] for m in METODOS_DOS_CORTES if (m, PRINCIPAL) in notas}
     cortes = {}
     for nome, do_grupo in grupos.items():

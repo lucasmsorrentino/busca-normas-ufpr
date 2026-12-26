@@ -171,6 +171,10 @@
     "ocr": {
       "com": {"n": 90, "bm25": 0.48, "rrf": 0.57, "fusao": 0.59},
       "sem": {"n": 320, "bm25": 0.62, "rrf": 0.71, "fusao": 0.73}
+    },
+    "cabecalho": {
+      "retirado": {"n": 370, "bm25": 0.57, "rrf": 0.67, "fusao": 0.69},
+      "mantido": {"n": 40, "bm25": 0.78, "rrf": 0.77, "fusao": 0.80}
     }
   },
   "fusao": {

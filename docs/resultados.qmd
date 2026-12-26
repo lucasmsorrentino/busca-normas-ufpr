@@ -212,6 +212,8 @@ diferença que mais salta aos olhos é a do verbo.
 - **Década:** de 1990 em diante, os números sobem a cada década. As de 1980 e de 1990 têm muito
   poucas consultas, como mostra a tabela, e o número delas diz pouco.
 - **OCR:** os atos com página lida por OCR ficam um pouco abaixo dos outros, em só {{< var cortes.ocr.com.n >}} consultas.
+- **Cabeçalho:** a última tabela compara os atos em que o cabeçalho saiu (`retirado`) com aqueles em que o programa não
+  achou o começo dos artigos (`mantido`). Como ler a diferença está nas [limitações](limitacoes.qmd).
 
 Em alguns grupos pequenos, como as ementas que começam por «homologa», o número do `bm25` é maior que o da `fusao`. Ninguém
 testou essa diferença, e com tão poucas consultas ela pode ser acaso.

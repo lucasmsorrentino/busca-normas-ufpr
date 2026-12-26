@@ -4,8 +4,9 @@ title: "O projeto"
 
 ## O sistema maior
 
-O estudo sai de um sistema de busca e grafo sobre as normas da UFPR e os documentos de um curso de graduação, o de Design
-Gráfico. Ele informa a regra e cita a fonte de cada afirmação, mas não decide pedidos.
+O estudo reaproveita um projeto anterior do autor, o UFPR GraphRAG: um sistema de busca e grafo sobre as normas da UFPR e os
+documentos de um curso de graduação, o de Design Gráfico. O sistema informa a regra e cita a fonte de cada afirmação, mas não
+decide pedidos.
 
 Há quatro portas de entrada: uma página pública com chat e visualização do grafo, uma API de consulta, um servidor MCP para
 agentes e um agente conversacional.
@@ -24,8 +25,13 @@ completo abre depois.
 - **Consulta.** A API é a única parte que fala com o banco. O servidor MCP roda junto dela, e a página com chat fica na
   frente.
 
-O estudo usa do sistema o leitor da listagem, o extrator de texto, a divisão em trechos, o analisador de texto, a fusão e as
-métricas, sem mudança de código.
+O estudo usa do sistema, sem mudança de código, o leitor da listagem, o extrator de texto, a divisão em trechos, a busca por
+palavras (BM25) com o analisador de texto, a soma de rankings (RRF), o cálculo do intervalo por reamostragem, a tabela dos
+modelos de vetores e o leitor de citações de norma. A fusão aprendida, o Recall e a MRR foram escritos para o estudo.
+
+Nos dias em que o estudo começou, 24 e 25/12/2026, algumas dessas peças mudaram no sistema. Duas mudanças alcançam o estudo:
+a divisão ganhou a opção de colar o pedaço curto no trecho vizinho, que o estudo usa, e a extração passou a ler por OCR a
+página com a camada de texto embaralhada e a parar quando o OCR falha.
 
 ## API
 

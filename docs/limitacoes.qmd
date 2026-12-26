@@ -19,7 +19,12 @@ title: "Limitações"
 - **Atos sem texto ficam de fora**, e o texto que veio por reconhecimento de caracteres (OCR) tem erros. Neste retrato,
   nenhum ato ficou sem texto, e {{< var cortes.ocr.com.n >}} consultas de teste são de atos com alguma página lida por OCR.
 - **Em alguns atos o cabeçalho não saiu.** Em {{< var dados.corte.nenhum >}} dos {{< var dados.atos >}} atos da listagem, o
-  programa não achou onde os artigos começam. Neles o documento é o texto inteiro, e pode repetir a ementa.
+  programa não achou onde os artigos começam. Neles o documento é o texto inteiro, e pode repetir a ementa. Desses
+  atos vêm {{< var cortes.cabecalho.mantido.n >}} consultas de teste, em que a MRR@10 da `fusao` é
+  {{< var cortes.cabecalho.mantido.fusao >}}, contra {{< var cortes.cabecalho.retirado.fusao >}} nas outras
+  {{< var cortes.cabecalho.retirado.n >}}. Sem essas consultas, a nota da `fusao` seria
+  {{< var cortes.cabecalho.retirado.fusao >}}, e não {{< var metodos.fusao.dispositivo.mrr_10 >}}. A diferença entre os
+  dois grupos pode vir do cabeçalho ou de esses atos serem de outro tipo, e o estudo não separa uma coisa da outra.
 - **Em página lida por OCR, um caractere lido errado escapa da regra de forma.** A omissão do CPF, da matrícula SIAPE e do
   e-mail de fora procura a forma do dado: o que o OCR leu com um sinal no lugar de outro perde a forma e fica no texto.
 - **Atos de efeito individual ficam de fora**, por uma regra simples, que ganhou uma lista feita à mão. As duas podem

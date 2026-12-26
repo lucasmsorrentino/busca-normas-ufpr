@@ -63,7 +63,7 @@ Os dois reordenamentos são medidos numa amostra de 300 consultas do teste.
 ## Desvios do protocolo
 
 Nenhum método, parâmetro, hipótese ou métrica mudou depois de haver resultado. Houve dois fatos na rodada dos modelos de
-linguagem que o protocolo não previa, e um acréscimo na análise. As horas são as de Brasília.
+linguagem que o protocolo não previa, e dois acréscimos na análise. As horas são as de Brasília.
 
 **Uma consulta foi pedida duas vezes ao Sonnet.** Em 25/12/2026, a rodada do `llm_sonnet` parou uma vez, por um erro local de
 arquivo: o Windows negou a troca do arquivo das respostas, que estava aberto para leitura por quem acompanhava a rodada. A
@@ -84,8 +84,9 @@ parâmetros não mudem depois da primeira chamada de qualquer dos dois modelos s
   de desenvolvimento, às 21h46, com o mesmo pedido e antes de qualquer chamada sobre o teste; e a rodada local não ter sido
   refeita, ajustada nem cortada por causa de resultado. As fichas dos pilotos não são publicadas.
 
-**Uma contagem entrou depois dos resultados.** A de consultas que cada modelo de linguagem melhora, piora e deixa igual foi
-acrescentada em 26/12/2026, com as hipóteses já medidas. É uma descrição e não muda veredito.
+**Uma contagem e um corte entraram depois dos resultados.** A contagem é a das consultas que cada modelo de linguagem melhora,
+piora e deixa igual. O corte separa as consultas pelo cabeçalho retirado ou mantido. Os dois foram acrescentados em
+26/12/2026, com as hipóteses já medidas. São descrições e não mudam veredito.
 
 ### O que a ficha da rodada local não guarda
 

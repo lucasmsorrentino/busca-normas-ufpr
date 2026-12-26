@@ -1403,11 +1403,49 @@ def test_corte_fora_do_contrato_e_recusado_com_o_lugar(exemplo, estraga, lugar, 
     recusado(exemplo, estraga, lugar, trecho)
 
 
+def test_cortes_sem_o_do_cabecalho_sao_recusados(exemplo):
+    recusado(exemplo, lambda r: r["cortes"].pop("cabecalho"), "cortes", "falta cabecalho")
+
+
+def test_grupo_desconhecido_no_corte_pelo_cabecalho_e_recusado(exemplo):
+    # Sem consulta nenhuma, para a soma continuar certa: o defeito é só o nome.
+    recusado(exemplo, lambda r: r["cortes"]["cabecalho"].update(outro={"n": 0}), "cortes.cabecalho",
+             "'outro' não é um grupo (retirado, mantido)")
+
+
+# No exemplo, 370 com o cabeçalho retirado e 40 com ele mantido, das 410 consultas do teste.
+@pytest.mark.parametrize("estraga, trecho", [
+    (lambda r: r["cortes"]["cabecalho"]["mantido"].update(n=41),
+     "retirado e mantido somam 411 consultas, e populacao.teste diz 410"),
+    (lambda r: r["cortes"]["cabecalho"]["retirado"].update(n=369),
+     "retirado e mantido somam 409 consultas, e populacao.teste diz 410"),
+    (lambda r: r["cortes"]["cabecalho"].pop("mantido"),
+     "retirado e mantido somam 370 consultas, e populacao.teste diz 410"),
+    (lambda r: r["populacao"].update(teste=500),
+     "retirado e mantido somam 410 consultas, e populacao.teste diz 500"),
+])
+def test_grupos_do_cabecalho_que_nao_somam_o_teste_sao_recusados_com_os_numeros(exemplo, estraga, trecho):
+    recusado(exemplo, estraga, "cortes.cabecalho", trecho)
+
+
+@pytest.mark.parametrize("estraga, trecho", [
+    (lambda r: r["populacao"].pop("teste"), "falta teste"),
+    (lambda r: r["populacao"].update(teste="410"), "teste não é um número inteiro"),
+])
+def test_populacao_sem_a_contagem_do_teste_e_recusada(exemplo, estraga, trecho):
+    recusado(exemplo, estraga, "populacao", trecho)
+
+
+def test_corte_pelo_cabecalho_com_um_grupo_so_passa_quando_ele_tem_o_teste_inteiro(exemplo):
+    exemplo["cortes"]["cabecalho"] = {"retirado": {"n": 410, "bm25": 0.57}}
+    assert dados.validar_resultados(exemplo) == []
+
+
 @pytest.mark.parametrize("muda", [
     lambda r: r["cortes"]["ocr"]["com"].update(n=0, bm25=0, rrf=1),
     lambda r: r["cortes"]["ocr"]["com"].update(observacao="poucas consultas"),
     lambda r: r["cortes"].update(ocr={}),
-    lambda r: r.update(cortes={}, vazamento=[]),
+    lambda r: r.update(cortes={"cabecalho": r["cortes"]["cabecalho"]}, vazamento=[]),
 ])
 def test_corte_e_vazamento_na_beirada_do_contrato_passam(exemplo, muda):
     muda(exemplo)
@@ -1424,6 +1462,8 @@ def test_corte_e_vazamento_na_beirada_do_contrato_passam(exemplo, muda):
     ("escolhas", {"comparacao_da_h3": {}, "entrada_do_llm": []}),
     ("vazamento", [None, [], {}, {"metodo": {}, "de": [], "para": {}, "diferenca": [], "intervalo": {}}]),
     ("cortes", {"ocr": None, "verbo": {"aprova": [], "altera": {"n": {}, "bm25": {}}}, "": 3}),
+    ("cortes", {"cabecalho": 3}),
+    ("cortes", {"cabecalho": {"retirado": {"n": []}, "mantido": None}}),
 ])
 def test_resultados_com_qualquer_forma_errada_dao_problemas_e_nao_uma_excecao(exemplo, chave, valor):
     problemas = dados.validar_resultados(exemplo | {chave: valor})

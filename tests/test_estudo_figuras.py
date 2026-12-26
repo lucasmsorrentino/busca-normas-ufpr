@@ -177,7 +177,7 @@ def test_a_figura_de_uma_rodada_anterior_que_deixou_de_ter_dado_e_apagada(tmp_pa
 @pytest.mark.parametrize("nome, mudanca", [
     ("escada", lambda r: so_com(r, "acaso", "dispositivo")),
     ("vazamento", so_no_dispositivo),
-    ("cortes", lambda r: r.update(cortes={})),
+    ("cortes", lambda r: r.update(cortes={"cabecalho": r["cortes"]["cabecalho"]})),  # a figura não o desenha
     ("custo", lambda r: r["custos"].update(segundos_por_consulta={})),
     ("populacao", lambda r: r["dados"].update(decada={})),
 ])
@@ -192,7 +192,8 @@ def test_figura_sem_dado_nenhum_nao_sai_e_as_outras_saem(tmp_path, exemplo, caps
 @pytest.mark.parametrize("nome, mudanca", [
     ("escada", lambda r: so_com(r, "bm25", "dispositivo")),
     ("vazamento", lambda r: so_com(r, "bm25", "inteiro", "dispositivo")),
-    ("cortes", lambda r: r.update(cortes={"ocr": {"com": {"n": 90, "bm25": 0.48}}})),
+    ("cortes", lambda r: r.update(cortes={
+        "ocr": {"com": {"n": 90, "bm25": 0.48}}, "cabecalho": r["cortes"]["cabecalho"]})),
     ("custo", lambda r: r["custos"].update(segundos_por_consulta={"bm25": 0.05})),
     ("populacao", lambda r: r["dados"].update(
         decada={"1990": {"ok": 1, "sem_pdf": 0, "sem_texto": 0, "ilegivel": 0}})),
@@ -200,6 +201,14 @@ def test_figura_sem_dado_nenhum_nao_sai_e_as_outras_saem(tmp_path, exemplo, caps
 def test_com_um_dado_so_a_figura_sai(tmp_path, exemplo, nome, mudanca):
     mudanca(exemplo)
     assert tamanho_do_png(figuras(tmp_path, exemplo) / f"{nome}.png")
+
+
+def test_o_corte_pelo_cabecalho_nao_muda_a_figura_dos_cortes(tmp_path, exemplo):
+    outro = json.loads(json.dumps(exemplo))
+    outro["cortes"]["cabecalho"] = {"retirado": {"n": 410, "bm25": 0.1, "rrf": 0.2, "fusao": 0.3}}
+    um, dois = (arquivos(figuras(tmp_path, resultados, nome))
+                for resultados, nome in ((exemplo, "um"), (outro, "dois")))
+    assert um["cortes.png"] == dois["cortes.png"] and um["cortes.txt"] == dois["cortes.txt"]
 
 
 def test_metodo_cortado_nao_aparece_nas_figuras_mesmo_com_numero_nos_cortes_e_no_tempo(tmp_path, exemplo):

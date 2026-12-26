@@ -59,7 +59,10 @@ pode ter outras chaves além das ditas aqui:
 - `vazamento`: uma lista de `metodo`, `de`, `para`, `n`, `diferenca` e `intervalo`, com as regras de número das comparações.
   `de` e `para` são condições diferentes, e o método está em `metodos` com as duas;
 - `cortes`: por grupo e por corte, `n` e o valor de cada método presente, de 0 a 1. Um método pode estar aqui sem estar em
-  `metodos`;
+  `metodos`. O corte `cabecalho` não pode faltar, e os grupos dele são os de `GRUPOS_DO_CABECALHO`: em `retirado`, os atos
+  com `corte` `resolve` ou `artigo`; em `mantido`, os com `corte` `nenhum`, em que o documento do `dispositivo` é o texto
+  inteiro. O grupo sem consulta pode faltar, e os `n` dos dois somam `populacao.teste`;
+- `populacao`: `teste`, a contagem das consultas de teste;
 - `nao_medidos`: uma lista de `o_que` e `motivo`, os dois com texto. O `o_que` é um método ou uma hipótese, sozinho ou
   seguido de « na condição <condição>», e nada mais. O método citado não está em `metodos`, ou não tem lá a condição
   citada;
@@ -115,6 +118,9 @@ PARES_DAS_HIPOTESES = {
     "H7": ("llm_sonnet", "llm_local")}
 # O que cada uma dessas chaves de `escolhas` aceita.
 ESCOLHAS_DO_PAR = {"comparacao_da_h3": ("bm25", "vetor_gemma300"), "entrada_do_llm": ("bm25", "rrf", "fusao")}
+
+# Os grupos do corte pelo cabeçalho: o ato em que o começo do dispositivo foi achado e o ato em que não foi.
+GRUPOS_DO_CABECALHO = ("retirado", "mantido")
 
 # Os valores que cada coluna de categoria aceita. O vazio do conselho é o título que não diz qual é.
 DOMINIOS = {
@@ -827,6 +833,27 @@ def _conferir_cortes(cortes: Mapping) -> list[str]:
     return problemas
 
 
+def _conferir_cabecalho(cortes: Mapping, populacao: Mapping) -> list[str]:
+    """O corte pelo cabeçalho está lá, só com os grupos dele, e os `n` somam as consultas do teste.
+
+    A soma só se confere com os números certos: o grupo torto já tem o próprio aviso.
+    """
+    problemas = _conferir_campos("populacao", populacao, {"teste": _CONTAGEM})
+    if "cabecalho" not in cortes:
+        return problemas + ["cortes: falta cabecalho"]
+    if not isinstance(grupos := cortes["cabecalho"], dict):
+        return problemas
+    problemas += [f"cortes.cabecalho: {nome!r} não é um grupo ({', '.join(GRUPOS_DO_CABECALHO)})" for nome in grupos
+                  if nome not in GRUPOS_DO_CABECALHO]
+    presentes = [grupos[nome] for nome in GRUPOS_DO_CABECALHO if nome in grupos]
+    quantas = [grupo.get("n") if isinstance(grupo, dict) else None for grupo in presentes]
+    teste = populacao.get("teste")
+    if all(map(_CONTAGEM[0], (*quantas, teste))) and sum(quantas) != teste:
+        problemas.append(f"cortes.cabecalho: {' e '.join(GRUPOS_DO_CABECALHO)} somam {sum(quantas)} consultas, "
+                         f"e populacao.teste diz {teste}")
+    return problemas
+
+
 def _conferir_nao_medidos(nao_medidos: list, metodos: Mapping, comparacoes: list) -> list[str]:
     """A forma de cada item e o que ele diz contra `metodos` e contra `comparacoes`."""
     problemas, lidos = [], set()
@@ -921,6 +948,7 @@ def validar_resultados(dados: object) -> list[str]:
         *_conferir_metodos(metodos), *_conferir_comparacoes(comparacoes, metodos, dados["escolhas"]),
         *_conferir_escolhas(dados["escolhas"], comparacoes),
         *_conferir_vazamento(dados["vazamento"], metodos), *_conferir_cortes(dados["cortes"]),
+        *_conferir_cabecalho(dados["cortes"], dados["populacao"]),
         *_conferir_nao_medidos(dados["nao_medidos"], metodos, comparacoes), *_conferir_llm(llm, metodos),
         *_conferir_custos(dados["custos"], llm), *_conferir_decadas(dados["dados"])]
     return [" ".join(problema.split()) for problema in problemas]

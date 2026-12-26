@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,7 @@ def test_as_variaveis_trazem_os_numeros_soltos_no_formato_do_texto(projeto):
     assert lidas["comparacoes"]["H2"]["inteiro"]["veredito"] == "sem diferença provada"
     assert lidas["vazamento"]["bm25"]["dispositivo"]["inteiro"]["diferenca"] == "+0,240"
     assert lidas["cortes"]["decada"]["1990"]["fusao"] == "0,600"
+    assert lidas["dados"]["decada"]["1990"] == {"ok": "180", "sem_pdf": "6", "sem_texto": "30", "ilegivel": "4"}
     assert lidas["custos"]["segundos_por_consulta"]["bm25"] == "0,05"
     assert lidas["custos"]["llm"]["sonnet"]["tokens_entrada"] == "600.000"
     assert lidas["custos"]["total_segundos"] == "450"
@@ -138,11 +140,13 @@ TABELAS = {
         "| `tfidf` | `dispositivo` | `inteiro` | 410 | +0,270 | +0,230 a +0,310 |",
         "| `vetor_e5_800` | `dispositivo` | `inteiro` | 410 | +0,200 | +0,160 a +0,240 |",
     ]),
-    "cortes": (12, [
+    "cortes": (14, [
         "| CEPE | 210 | 0,600 | 0,690 | 0,710 |",
         "| 1990 | 80 | 0,500 | 0,580 | 0,600 |",
         "| altera | 100 | 0,520 | 0,610 | 0,630 |",
         "| com | 90 | 0,480 | 0,570 | 0,590 |",
+        "| retirado | 370 | 0,570 | 0,670 | 0,690 |",
+        "| mantido | 40 | 0,780 | 0,770 | 0,800 |",
     ]),
     "custos": (26, [
         "| Tempo da etapa (segundos): bm25 | 41 |",
@@ -188,7 +192,8 @@ def test_os_cortes_dizem_qual_e_cada_tabela_e_o_metodo_de_cada_coluna(projeto):
     assert site() == 0
     cortes = gerado("cortes.md")
     for titulo, primeira in (("Por conselho", "Conselho"), ("Por década", "Década"),
-                             ("Pelo primeiro verbo da ementa", "Verbo"), ("Com e sem OCR", "OCR")):
+                             ("Pelo primeiro verbo da ementa", "Verbo"), ("Com e sem OCR", "OCR"),
+                             ("Com o cabeçalho retirado ou mantido", "Cabeçalho")):
         assert f"**{titulo}**\n\n| {primeira} | Consultas | `bm25` | `rrf` | `fusao` |\n" in cortes
 
 
@@ -659,6 +664,42 @@ def test_as_paginas_do_site_so_pedem_variaveis_que_existem_e_o_comando_nao_diz_n
     assert capsys.readouterr() == ("", "")
 
 
+@pytest.mark.parametrize("argumentos", [["site"], ["site", "--sem-render"]])
+def test_variavel_gravada_com_parte_so_de_algarismos_para_o_comando_antes_do_render(
+        projeto, monkeypatch, capsys, argumentos):
+    anotado = quarto_de_mentira(monkeypatch, projeto / "programas")
+    gravar(Path("docs/nova.qmd"), "# Título\n\nDeu {{< var cortes.decada.1990.fusao >}}.\n")
+    assert main(argumentos) == 1
+    assert variaveis()["cortes"]["decada"]["1990"]["fusao"] == "0,600"  # a variável existe
+    erro = capsys.readouterr().err
+    assert ("docs/nova.qmd, linha 3: o Quarto não lê o nome da variável «cortes.decada.1990.fusao», "
+            "que tem uma parte só de algarismos") in erro
+    assert "não existe" not in erro
+    assert not anotado.exists()
+
+
+@pytest.mark.parametrize("nome", ["cortes.decada.1800.fusao", "cortes.decada.1990", "1990.fusao"])
+def test_parte_so_de_algarismos_e_recusada_em_qualquer_posicao_exista_o_nome_ou_nao(projeto, capsys, nome):
+    gravar(Path("docs/nova.qmd"), f"{{{{< var {nome} >}}}}\n")
+    assert site() == 1
+    assert f"docs/nova.qmd, linha 1: o Quarto não lê o nome da variável «{nome}»" in capsys.readouterr().err
+
+
+def test_o_comando_junta_o_nome_que_o_quarto_nao_le_e_o_que_nao_existe(projeto, capsys):
+    gravar(Path("docs/nova.qmd"), "{{< var cortes.decada.1990.n >}}\n{{< var um.errado >}}\n")
+    assert site() == 1
+    erro = capsys.readouterr().err
+    assert "docs/nova.qmd, linha 1: o Quarto não lê o nome da variável «cortes.decada.1990.n»" in erro
+    assert "docs/nova.qmd, linha 2: a variável «um.errado» não existe" in erro
+
+
+@pytest.mark.parametrize("nome", [
+    "metodos.fusao.dispositivo.recall_10", "dados.divisao.dispositivo.t300.fora_dos_trechos_pct"])
+def test_algarismo_no_meio_de_uma_parte_continua_aceito(projeto, nome):
+    gravar(Path("docs/nova.qmd"), f"{{{{< var {nome} >}}}}\n")
+    assert site() == 0
+
+
 # -- o que o site e as figuras escrevem cada um por si -------------------------------------------------------------
 def test_condicoes_e_rotulos_dos_bracos_sao_os_mesmos_no_estudo_no_site_e_nas_figuras():
     assert sorted(modulo.CONDICOES) == sorted(dados.CONDICOES)
@@ -765,6 +806,42 @@ def test_a_pagina_de_resultados_traz_a_contagem_contra_a_entrada_numa_secao_logo
     assert inclusoes(secoes[h7 + 1]) == ["_gerado/contra_a_entrada.md"]
 
 
+def lida(texto: str) -> str:
+    """O trecho como se lê: as variáveis com o valor gravado pelo comando, e as quebras de linha como espaço."""
+    def valor(pedido):
+        achado = variaveis()
+        for parte in pedido[1].split("."):
+            achado = achado[parte]
+        return achado
+
+    return " ".join(re.sub(r"\{\{<\s*var\s+(\S+)\s*>\}\}", valor, texto).split())
+
+
+def test_a_limitacao_do_cabecalho_diz_quanto_ela_pesa_nas_consultas_de_teste(projeto):
+    assert site() == 0
+    [item] = [parte for parte in re.split(r"\n(?=- \*\*|\n)", pagina("limitacoes"))
+              if parte.startswith("- **Em alguns atos o cabeçalho não saiu.**")]
+    # No exemplo, 40 consultas sem o corte, a 0,800, e 370 com ele, a 0,690. A nota de todas é 0,700.
+    for trecho in ("40 consultas de teste", "é 0,800, contra 0,690 nas outras 370", "seria 0,690, e não 0,700",
+                   "pode vir do cabeçalho ou de esses atos serem de outro tipo, e o estudo não separa"):
+        assert trecho in lida(item)
+
+
+def test_a_lista_dos_cortes_explica_a_tabela_do_cabecalho_e_aponta_para_as_limitacoes():
+    cortes = pagina("resultados").split("\n## Cortes\n")[1].split("\n## ")[0]
+    [item] = [parte for parte in re.split(r"\n(?=- \*\*|\n)", cortes) if parte.startswith("- **Cabeçalho:**")]
+    assert all(trecho in item for trecho in ("`retirado`", "`mantido`", "](limitacoes.qmd)"))
+
+
+def test_os_desvios_contam_o_corte_junto_da_contagem_feita_depois_dos_resultados():
+    desvios = pagina("metodo").split("\n## Desvios do protocolo\n")[1].split("\n## ")[0]
+    [paragrafo] = [" ".join(parte.split()) for parte in desvios.split("\n\n") if "depois dos resultados" in parte]
+    for trecho in ("melhora, piora e deixa igual", "cabeçalho retirado ou mantido", "26/12/2026",
+                   "não mudam veredito"):
+        assert trecho in paragrafo
+    assert "dois acréscimos na análise" in " ".join(desvios.split())
+
+
 def test_a_pagina_inicial_diz_o_andamento_antes_da_pergunta():
     abertura = pagina("index").split("\n## A pergunta\n")[0]
     assert inclusoes(abertura) == ["_gerado/andamento.md"]
@@ -836,6 +913,17 @@ def test_o_site_rende_com_os_resultados_de_exemplo(projeto):
     assert "Nesta execução, a fusão aprendida partiu destes rankings:" in resultados
     inicial = (saida / "index.html").read_text(encoding="utf-8")
     assert "Este estudo está em andamento" in inicial
+
+
+@pytest.mark.skipif(shutil.which("quarto") is None, reason="o Quarto não está instalado")
+def test_o_quarto_publica_o_marcador_no_lugar_da_variavel_com_parte_so_de_algarismos(projeto):
+    assert site() == 0
+    gravar(Path("docs/index.qmd"),
+           "Década: {{< var cortes.decada.1990.fusao >}}.\n\nBusca: {{< var metodos.bm25.dispositivo.mrr_10 >}}.\n")
+    subprocess.run([shutil.which("quarto"), "render", "docs/index.qmd"], check=True, timeout=300)
+    rendida = Path("docs/_site/index.html").read_text(encoding="utf-8")
+    assert "?var:cortes.decada.1990.fusao" in rendida
+    assert "Busca: 0,590." in rendida
 
 
 # -- o bloco do README --------------------------------------------------------------------------------------------

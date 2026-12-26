@@ -8,7 +8,18 @@ vetores, às fusões e ao reordenamento por LLM. Ele sai de um sistema de busca 
 e [agente](https://github.com/lucasmsorrentino/agente-normas-ufpr), cujo repositório completo abre depois.
 O sistema tem uma [demonstração pública](https://ufpr-graphrag.tail9f5159.ts.net), com a página, a API e o MCP, e pode estar fora do ar.
 
-A entrega da disciplina é o estudo, o workflow e a página; os pacotes de `src/` que não são `estudo` vêm do sistema maior.
+**O estudo reaproveita um projeto anterior do autor**, o UFPR GraphRAG, que é o sistema citado acima. Vêm dele, sem mudança de
+código, as peças de base: o leitor da listagem da SOC, o extrator de texto dos PDFs, a divisão em trechos, a busca por
+palavras (BM25) com o analisador de texto, a soma de rankings (RRF), o cálculo do intervalo por reamostragem, a tabela dos
+modelos de vetores e o leitor de citações de norma. São os pacotes de `src/` que não são `estudo`.
+
+Nos dias em que o estudo começou, 24 e 25/12/2026, algumas dessas peças mudaram no sistema. Duas mudanças alcançam o estudo:
+a divisão ganhou a opção de colar o pedaço curto no trecho vizinho, que o estudo usa, e a extração passou a ler por OCR a
+página com a camada de texto embaralhada e a parar quando o OCR falha.
+
+O que foi escrito para esta entrega está em `src/estudo` (a tarefa, a coleta e o retrato dos dados, a escada de métodos, a
+fusão aprendida, o reordenamento por LLM, a análise, as figuras e o comando que monta o site), em `docs/` (o texto da
+página), em `tests/` e no workflow. A entrega da disciplina é o estudo, o workflow e a página.
 
 ## Pergunta de pesquisa e principais resultados
 
