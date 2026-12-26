@@ -62,8 +62,47 @@ Os dois reordenamentos são medidos numa amostra de 300 consultas do teste.
 
 ## Desvios do protocolo
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Nenhum método, parâmetro, hipótese ou métrica mudou depois de haver resultado. Houve dois fatos na rodada dos modelos de
+linguagem que o protocolo não previa, e um acréscimo na análise. As horas são as de Brasília.
+
+**Uma consulta foi pedida duas vezes ao Sonnet.** Em 25/12/2026, a rodada do `llm_sonnet` parou uma vez, por um erro local de
+arquivo: o Windows negou a troca do arquivo das respostas, que estava aberto para leitura por quem acompanhava a rodada. A
+resposta de uma consulta, já recebida e ainda não gravada, se perdeu sem ser lida. A rodada foi retomada com o mesmo comando, e
+essa consulta foi pedida de novo: foram 301 pedidos para 300 consultas. Nada mudou entre as duas partes. O serviço não dá
+sempre a mesma resposta ao mesmo pedido, e a segunda pode ser diferente da que se perdeu. Como a primeira nunca foi vista, não
+houve escolha entre as duas. Os totais de tempo, de tokens e de custo contam as 300 respostas gravadas.
+
+**O resultado do Sonnet já era conhecido quando o modelo local rodou.** A análise do `llm_sonnet` foi calculada às 23h24 de
+25/12/2026, e a primeira chamada do `llm_local` sobre a amostra do teste foi às 23h28. O protocolo manda que o pedido e os
+parâmetros não mudem depois da primeira chamada de qualquer dos dois modelos sobre essa amostra, e eles não mudaram.
+
+- **O que se confere nos arquivos publicados,** em `data/publico/cache/`: as duas rodadas têm a mesma impressão do pedido
+  (`sha256_prompt`, um código calculado do texto: textos iguais dão o mesmo código), os mesmos dados de entrada, as mesmas
+  consultas e os mesmos dez candidatos por consulta. A ficha do modelo local, que é o arquivo que descreve a rodada, traz a
+  temperatura e a semente, os dois números que fixam o sorteio da resposta, e a hora em que a rodada começou.
+- **O que é relato de quem conduziu o estudo:** a hora da análise do Sonnet; o piloto do modelo local, um ensaio com consultas
+  de desenvolvimento, às 21h46, com o mesmo pedido e antes de qualquer chamada sobre o teste; e a rodada local não ter sido
+  refeita, ajustada nem cortada por causa de resultado. As fichas dos pilotos não são publicadas.
+
+**Uma contagem entrou depois dos resultados.** A de consultas que cada modelo de linguagem melhora, piora e deixa igual foi
+acrescentada em 26/12/2026, com as hipóteses já medidas. É uma descrição e não muda veredito.
+
+### O que a ficha da rodada local não guarda
+
+A ficha do `llm_local` não traz a versão do servidor nem a placa de vídeo. A versão foi conferida logo depois da rodada
+com o comando `ollama --version`, que responde:
+
+```text
+ollama version is 0.35.1
+```
+
+A placa é a mesma das fichas dos vetores: {{< var custos.placa.equipamento >}}.
 
 ## O que não foi medido
 
 {{< include _gerado/nao_medidos.md >}}
+
+As duas linhas são a mesma escolha, feita no protocolo: os vetores são medidos com o texto inteiro e só com os artigos, e não na
+condição sem a cópia da ementa, que pediria mais uma rodada de placa de vídeo para cada um. O motivo da tabela é o que o
+programa encontra, a falta do arquivo dessa rodada. Nenhuma hipótese depende dessa condição, e nada foi cortado por prazo. A
+fusão simples, a fusão aprendida e os reordenamentos são medidos só com os artigos, também como o protocolo diz.

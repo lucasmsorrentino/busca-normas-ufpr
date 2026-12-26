@@ -56,6 +56,12 @@ def projeto(tmp_path, monkeypatch):
     return tmp_path
 
 
+def tirar_os_numeros_do_texto() -> None:
+    """As páginas da cópia sem os pedidos de variável da interpretação, para resultados em que falta um método."""
+    for caminho in Path("docs").glob("*.qmd"):
+        gravar(caminho, re.sub(r"\{\{<\s*var\s+\S+\s*>\}\}", "número", caminho.read_text(encoding="utf-8")))
+
+
 def site(*argumentos: str) -> int:
     return main(["site", "--sem-render", *argumentos])
 
@@ -233,6 +239,7 @@ def test_a_tabela_contra_a_entrada_diz_o_que_conta_e_segue_a_ordem_dos_bracos(pr
     ("local", "| `llm_sonnet`: Reordenamento (Sonnet) | 300 | 66 | 31 | 203 |"),
     ("sonnet", "| `llm_local`: Reordenamento (LLM local) | 300 | 58 | 49 | 193 |")])
 def test_com_um_braco_so_a_tabela_contra_a_entrada_tem_uma_linha(projeto, cortado, linha):
+    tirar_os_numeros_do_texto()
     gravar_resultados(sem_os_bracos(cortado))
     assert site() == 0
     assert linhas_da_tabela(fragmento_da_contagem()) == [linha]
@@ -240,6 +247,7 @@ def test_com_um_braco_so_a_tabela_contra_a_entrada_tem_uma_linha(projeto, cortad
 
 
 def test_sem_braco_nenhum_o_fragmento_diz_que_nada_foi_medido_e_nao_tem_tabela(projeto):
+    tirar_os_numeros_do_texto()
     gravar_resultados(sem_os_bracos("sonnet", "local"))
     assert site() == 0
     fragmento = fragmento_da_contagem()
@@ -285,6 +293,7 @@ def test_ha_uma_frase_para_cada_uma_das_sete_hipoteses_e_um_arquivo_com_todas(pr
 
 
 def test_hipotese_em_nao_medidos_sai_como_nao_medida_com_o_motivo_dela(projeto):
+    tirar_os_numeros_do_texto()
     resultados = exemplo()
     resultados["comparacoes"] = [c for c in resultados["comparacoes"] if c["hipotese"] not in ("H2", "H5")]
     resultados["nao_medidos"] += [
@@ -313,6 +322,7 @@ def test_o_motivo_da_hipotese_e_o_da_condicao_em_que_ela_e_julgada(projeto):
 
 
 def test_sem_o_braco_local_a_h6_e_a_h7_saem_como_nao_medidas_com_o_motivo(projeto):
+    tirar_os_numeros_do_texto()
     resultados = exemplo()
     del resultados["metodos"]["llm_local"], resultados["llm"]["local"], resultados["custos"]["llm"]["local"]
     del resultados["custos"]["segundos_por_consulta"]["llm_local"]
@@ -452,6 +462,7 @@ def test_so_entra_na_frase_o_ranking_que_tem_a_coluna_da_posicao_na_ordem_da_tab
 
 
 def test_sem_a_fusao_medida_o_fragmento_diz_isso_e_o_comando_termina(projeto):
+    tirar_os_numeros_do_texto()
     resultados = exemplo()
     resultados["fusao"] = {}
     del resultados["metodos"]["fusao"]
@@ -736,6 +747,12 @@ def test_sem_interpretacao_o_que_depende_do_resultado_esta_marcado(nome):
         assert f"\n{MARCA}\n" in pagina(nome)
 
 
+@pytest.mark.parametrize("nome", PAGINAS)
+def test_com_a_interpretacao_escrita_nenhuma_pagina_tem_texto_por_escrever(nome):
+    if not sem_interpretacao():
+        assert MARCA not in pagina(nome)
+
+
 def test_a_pagina_de_resultados_diz_de_onde_a_fusao_partiu_logo_depois_da_tabela_dos_metodos():
     assert ("{{< include _gerado/metodos.md >}}\n\n{{< include _gerado/entradas_da_fusao.md >}}\n"
             in pagina("resultados"))
@@ -801,6 +818,7 @@ def test_codigo_na_linha_e_cerca_que_nao_fecha_nao_escondem_o_numero(texto, acha
 # -- o render de verdade ------------------------------------------------------------------------------------------
 @pytest.mark.skipif(shutil.which("quarto") is None, reason="o Quarto não está instalado")
 def test_o_site_rende_com_os_resultados_de_exemplo(projeto):
+    gravar(Path("docs/nova.qmd"), f"{MARCA}\n")  # o estudo em andamento, para a frase dele aparecer na página inicial
     Path("reports/figuras").mkdir()
     for nome in ("escada", "troca", "vazamento", "cortes", "custo", "populacao"):
         Path(f"reports/figuras/{nome}.png").write_bytes(PNG)
@@ -1063,6 +1081,7 @@ def test_atualizar_sem_marcas_ou_sem_figura_para_o_comando_e_nao_grava_nada(proj
 
 
 def test_sem_vetores_nos_resultados_nao_ha_figura_da_troca(projeto):
+    tirar_os_numeros_do_texto()
     preparar_bloco()
     resultados = exemplo()
     resultados["metodos"] = {

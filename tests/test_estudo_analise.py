@@ -16,6 +16,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import shutil
 import socket
 import sys
@@ -1020,11 +1021,18 @@ def test_a_saida_tem_a_forma_do_exemplo(com_tudo):
     assert dados.validar_resultados(resultados) == []
 
 
-def _figuras_e_site(saida, tmp_path, monkeypatch):
-    """Roda os dois comandos sobre a saída da análise, numa cópia do site ainda sem interpretação escrita."""
+def _figuras_e_site(saida, tmp_path, monkeypatch, numeros_no_texto=True):
+    """Roda os dois comandos sobre a saída da análise, numa cópia do site ainda sem interpretação escrita.
+
+    Sem `numeros_no_texto`, saem das páginas os pedidos de variável, para a análise em que falta um método.
+    """
     shutil.copytree(MINIMO.parents[3] / "docs", tmp_path / "docs",
                     ignore=shutil.ignore_patterns("_site", "_gerado", "_variables.yml", ".quarto"))
     (tmp_path / "docs" / "vereditos.json").write_text('{"escrito_para": null}', encoding="utf-8")
+    if not numeros_no_texto:
+        for pagina in (tmp_path / "docs").glob("*.qmd"):
+            texto = re.sub(r"\{\{<\s*var\s+\S+\s*>\}\}", "número", pagina.read_text(encoding="utf-8"))
+            pagina.write_text(texto, encoding="utf-8")
     shutil.copytree(saida, tmp_path / "reports")
     monkeypatch.chdir(tmp_path)
     assert main(["figuras"]) == 0
@@ -1042,13 +1050,13 @@ def test_as_figuras_e_o_site_leem_a_analise_com_tudo_medido(com_tudo, tmp_path, 
 
 
 def test_as_figuras_e_o_site_leem_a_analise_sem_cache_nenhum(sem_cache, tmp_path, monkeypatch):
-    descricoes = _figuras_e_site(sem_cache[1], tmp_path, monkeypatch)
+    descricoes = _figuras_e_site(sem_cache[1], tmp_path, monkeypatch, numeros_no_texto=False)
     assert {"escada", "vazamento", "cortes", "custo", "populacao"} == set(descricoes)
     assert "não medido. Motivo: " in Path("docs/_gerado/hipotese_h5.md").read_text(encoding="utf-8")
 
 
 def test_o_site_mostra_o_ato_sem_conselho_com_nome(sem_cache, tmp_path, monkeypatch):
-    _figuras_e_site(sem_cache[1], tmp_path, monkeypatch)
+    _figuras_e_site(sem_cache[1], tmp_path, monkeypatch, numeros_no_texto=False)
     assert "| sem conselho | 1 |" in Path("docs/_gerado/cortes.md").read_text(encoding="utf-8")
 
 

@@ -8,48 +8,101 @@ title: "Limitações"
   para ela não vale, por si, para perguntas reais.
 - **A ementa e o ato têm o mesmo autor institucional.** Eles dividem vocabulário, o que ajuda a busca. O cabeçalho do PDF,
   que repete a ementa, sai na condição principal, mas o dispositivo também pode repeti-la.
-- **A consulta não leva a anotação de situação** que a fonte acrescenta no fim da ementa.
-- **É um retrato só da fonte**, do dia da coleta.
+- **A consulta é a ementa sem a anotação de situação** que a fonte acrescenta no fim («alterada pela Resolução ...»). A tabela
+  publicada guarda a ementa inteira, e a quantidade de consultas que perderam a anotação está na
+  [tabela da população](dados.qmd#a-população). A regra só tira o parêntese que tem essa forma: a anotação escrita de outro
+  jeito, como «(revogada)» ou depois de um traço, continua na consulta.
+- **É um retrato só da fonte**, do dia da coleta, 25/12/2026. O que a listagem tinha de errado nesse dia entrou como estava:
+  em ao menos um item, o PDF é o de outro ato, como mostra a seção [onde a busca erra](resultados.qmd#onde-a-busca-erra).
 - **Um gabarito por consulta.** Só os atos de ementa igual contam como certos: outro ato do mesmo assunto conta como erro.
   Ementas quase iguais, como as que só dizem que alteram outra resolução, são difíceis de distinguir.
-- **Atos sem texto ficam de fora**, e o texto que veio por OCR tem erros.
+- **Atos sem texto ficam de fora**, e o texto que veio por reconhecimento de caracteres (OCR) tem erros. Neste retrato,
+  nenhum ato ficou sem texto, e {{< var cortes.ocr.com.n >}} consultas de teste são de atos com alguma página lida por OCR.
+- **Em alguns atos o cabeçalho não saiu.** Em {{< var dados.corte.nenhum >}} dos {{< var dados.atos >}} atos da listagem, o
+  programa não achou onde os artigos começam. Neles o documento é o texto inteiro, e pode repetir a ementa.
 - **Em página lida por OCR, um caractere lido errado escapa da regra de forma.** A omissão do CPF, da matrícula SIAPE e do
   e-mail de fora procura a forma do dado: o que o OCR leu com um sinal no lugar de outro perde a forma e fica no texto.
 - **Atos de efeito individual ficam de fora**, por uma regra simples, que ganhou uma lista feita à mão. As duas podem
   errar.
 - **A medida é por ato**, e não pelo artigo que responde.
-- **Reordenar os dez primeiros tem teto:** o LLM não acha o ato que a busca deixou fora dos dez.
+- **Reordenar os dez primeiros tem teto:** o modelo de linguagem não acha o ato que a busca deixou fora dos dez. A nota dele
+  não passa do Recall@10 da entrada, que na amostra é {{< var metodos.llm_sonnet.dispositivo.recall_10 >}}.
 - **Dois modelos de vetor e dois modelos de linguagem.** O que se mede não vale para os outros.
-- **A divisão em trechos não é a padrão do projeto.** No estudo, o pedaço curto é colado no trecho vizinho, e nenhum
-  texto fica de fora da busca. A divisão padrão do projeto descarta esse pedaço, e o índice que estava no ar em
-  24/12/2026, quando o estudo foi planejado, foi dividido com ela. Em 25/12/2026, o índice no ar passou a ser o de uma
-  base dividida com a colagem.
-- **A nota que escolhe a fusão aprendida a favorece um pouco** diante dos métodos sem escolha. Ela só pesa na ordem que os
-  LLMs recebem.
-- **O reordenamento com o Sonnet não se refaz igual.** O serviço não aceita `temperature` nem `seed`, pede uma assinatura
-  e acrescenta a cada pedido perto de mil tokens de contexto próprio, que o estudo não controla. O que se refaz é a análise,
-  a partir das respostas gravadas.
-- **A amostra e as falhas do LLM:** os dois modelos são medidos numa amostra das consultas de teste.
-
-A ESCREVER DEPOIS DOS RESULTADOS
+- **A divisão em trechos não é a padrão do código do projeto.** No estudo, o pedaço curto é colado no trecho vizinho, e a
+  parcela do texto dos artigos que fica fora da busca é de {{< var dados.divisao.dispositivo.t300.fora_dos_trechos_pct >}}. A
+  divisão padrão do código descarta esse pedaço, e deixaria de fora
+  {{< var dados.divisao.dispositivo.t300.fora_com_descarte_pct >}}. O índice que estava no ar em 24/12/2026, quando o estudo
+  foi planejado, foi dividido com o descarte. Em 25/12/2026, às 4h10 (horário de Brasília), ele foi trocado pelo de uma base
+  dividida com a colagem, pela mesma decisão que pôs a colagem no estudo. Na data deste texto, 26/12/2026, o índice no ar cola o
+  pedaço curto, como o estudo, e o padrão do código continua a ser o descarte.
+- **A nota de desenvolvimento da fusão aprendida é um pouco otimista.** Ela é a da configuração escolhida pela mesma validação
+  que a mede, o que a favorece diante dos métodos sem escolha. Essa nota só serve para escolher a lista que os modelos de
+  linguagem recebem, e a distância para a segunda colocada é grande ({{< var escolhas.mrr_10_dev.fusao >}} contra
+  {{< var escolhas.mrr_10_dev.rrf >}}). A configuração escolhida está na ponta da grade de opções fixada no protocolo: uma grade mais
+  larga poderia achar outra melhor, e não foi testada.
+- **O reordenamento com o Sonnet não se refaz igual.** O serviço não aceita os dois parâmetros que fixariam o sorteio da
+  resposta (`temperature` e `seed`), pede uma assinatura e acrescenta a cada pedido perto de mil tokens de contexto próprio, que
+  o estudo não controla. Token é o pedaço de palavra que um modelo lê ou escreve. O que se refaz é a análise, a partir das
+  respostas gravadas.
+- **Os modelos de linguagem podem já conhecer alguns destes atos.** As resoluções são públicas há anos, e os textos podem ter
+  entrado no treino dos modelos. O estudo não separa o ganho de ler bem os dez atos do ganho de já ter visto algum deles.
+- **A amostra e as falhas do LLM:** os dois modelos são medidos em {{< var comparacoes.H5.dispositivo.n >}} das
+  {{< var populacao.teste >}} consultas de teste. As respostas fora do formato foram {{< var llm.sonnet.falhas >}} no Sonnet e
+  {{< var llm.local.falhas >}} no modelo local, e a consulta com falha conta com a ordem que o modelo recebeu.
+- **São sete hipóteses, sem correção para comparações múltiplas.** Cada intervalo é de 95% por si. Quem faz várias perguntas
+  aos mesmos dados tem mais chance de achar, em alguma, uma diferença que é só acaso. O protocolo já dizia que não haveria
+  ajuste. A H7, do Sonnet contra o modelo local, é a que menos resistiria a uma correção: o intervalo dela começa em
+  {{< var comparacoes.H7.dispositivo.inferior >}}. As outras confirmadas têm folga.
 
 ## Vieses
 
-O que a amostra representa a mais, por conselho e por década, e o estilo de redação da fonte ao longo do tempo.
-
-A ESCREVER DEPOIS DOS RESULTADOS
+- **Por conselho.** O CEPE, que cuida de ensino, pesquisa e extensão, dá mais consultas de teste que os outros:
+  {{< var cortes.conselho.CEPE.n >}}, contra {{< var cortes.conselho.COPLAD.n >}} do COPLAD, de planejamento e administração, e
+  {{< var cortes.conselho.COUN.n >}} do COUN, o conselho universitário. A média do estudo pende para o tipo de ato do CEPE, como calendários, currículos e
+  vagas. O COUN aparece menos também porque a maioria dos atos de efeito individual, que ficam de fora, é dele.
+- **Por década.** O retrato é sobretudo recente: a grande maioria das consultas de teste é de atos das décadas de 2010 e de
+  2020, como mostra a [tabela dos cortes](resultados.qmd#cortes). A listagem traz poucos atos anteriores a 2000, e o que vale
+  para os recentes pode não valer para eles.
+- **Pelo estilo de redação.** A secretaria mudou o jeito de escrever a ementa. Nas décadas de 1990 e 2000 são comuns as formas
+  abreviadas, como «Res.» e «UFPR»; nas mais recentes, o nome da universidade costuma vir por extenso, e as ementas são um pouco
+  mais longas. A mudança de década e a de estilo andam juntas, e os cortes não separam uma da outra.
+- **Pela repetição.** Atos do mesmo tipo voltam todo ano com a ementa quase igual. O intervalo junta só as ementas idênticas, e
+  as quase iguais contam como consultas independentes.
 
 ## Custos
 
-O braço do Sonnet não custa dinheiro além da assinatura, e o do modelo local custa tempo de placa. A tabela medida está
-em [resultados](resultados.qmd).
+{{< include _gerado/custos.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+A tabela mistura tempos de máquinas diferentes e serve como ordem de grandeza. Como ler cada linha está em
+[resultados](resultados.qmd#quanto-custa).
+
+- **Buscar e fundir é barato.** Uma consulta pela fusão aprendida, contando todas as buscas de que ela parte, leva
+  {{< var custos.segundos_por_consulta.fusao >}} segundo. O custo dos vetores está em preparar os textos, uma vez: as duas
+  condições somam {{< var custos.placa.segundos.vetor_gemma300 >}} segundos de placa com o vetor de hoje e
+  {{< var custos.placa.segundos.vetor_e5_800 >}} com o anterior. Trechos menores são mais trechos para calcular.
+- **O Sonnet não custou dinheiro além da assinatura.** A amostra usou {{< var custos.llm.sonnet.tokens_entrada >}} tokens de
+  entrada e {{< var custos.llm.sonnet.tokens_saida >}} de saída, dos quais
+  {{< var custos.llm.sonnet.tokens_de_raciocinio >}} de raciocínio. O programa estima o preço equivalente em
+  US$ {{< var custos.llm.sonnet.custo_usd >}}, que não foi cobrado.
+- **O modelo local custa tempo.** Foram {{< var custos.llm.local.segundos >}} segundos de uma placa de notebook para a
+  amostra. Por consulta, somado o tempo da fusão que monta a lista, são {{< var custos.segundos_por_consulta.llm_local >}}
+  segundos em média, contra {{< var custos.segundos_por_consulta.llm_sonnet >}} no Sonnet. O estudo não calculou o preço da
+  energia nem o da placa.
+
+**Custo contra ganho.** Trocar a fusão simples pela aprendida dá um ganho comprovado
+({{< var comparacoes.H4.dispositivo.diferenca >}} de MRR@10) por centésimos de segundo; em troca, pede exemplos com a resposta
+certa para treinar. O reordenamento dá outro ganho comprovado, na amostra
+({{< var comparacoes.H5.dispositivo.diferenca >}} com o Sonnet e {{< var comparacoes.H6.dispositivo.diferenca >}} com o modelo
+local), por segundos de espera em cada consulta. O Sonnet respondeu mais rápido aqui e depende de um serviço de fora; o modelo local não manda
+nada para fora e faz a pessoa esperar mais.
 
 ## Ética
 
 Os atos vêm de uma listagem pública. Os de efeito individual decidem o caso de uma pessoa: o fato de estarem na internet
 não é motivo para republicá-los num repositório, fáceis de baixar e de cruzar. Deles ficam só o título e a data.
+
+Ser dado público responde se o estudo pode usar o texto. O cuidado responde a outra pergunta, a de quem pode ser prejudicado
+quando o texto muda de lugar. Por isso o estudo deixa de fora dado que a fonte publica, e aceita uma população um pouco menor.
 
 O número de CPF, a matrícula SIAPE e o e-mail de fora da universidade são omitidos do texto por uma regra de forma, que não
 pega o que não tem a forma dela. No e-mail escrito com a arroba trocada por outro sinal, a regra só alcança o que termina no
@@ -58,4 +111,14 @@ pessoa que aparece no texto de um ato de efeito geral fica, porque o ato é ofic
 
 ## Próximos passos
 
-A ESCREVER DEPOIS DOS RESULTADOS
+O que os resultados recomendam ao sistema de onde o estudo saiu. São recomendações, e nenhuma delas está decidida.
+
+1. **Manter o vetor de hoje.** A troca de 20/12/2026 se confirma nesta tarefa, e nada aqui pede para desfazê-la.
+2. **Rever a fusão com pesos iguais.** Ela não se mostrou melhor que o vetor sozinho. Antes de tirar ou trocar, é preciso medir
+   com perguntas reais, em que a busca por palavras pode pesar de outro jeito.
+3. **Tratar à parte os atos que só alteram outro.** São o ponto fraco mais claro. O sistema já registra no grafo que ato altera
+   qual norma: quem procura a norma pode receber junto os atos que a alteraram, sem depender da semelhança do texto.
+4. **Testar o reordenamento em perguntas reais,** a começar pelo modelo local, que não pede serviço pago. O tempo por consulta
+   na placa usada é alto para uma conversa, e teria de cair.
+5. **Medir com perguntas de alunos.** É a maior limitação do estudo. Pede perguntas reais, sem dado pessoal, com a resposta
+   certa marcada por gente, e não pela busca que se quer avaliar.

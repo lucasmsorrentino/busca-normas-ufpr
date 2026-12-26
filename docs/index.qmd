@@ -11,7 +11,8 @@ como documento, quanto cada peça da busca acrescenta (a busca por palavras, o v
 a troca de busca de 20/12/2026 se confirma nos conselhos, e a que custo?
 
 A «ementa», aqui, é o resumo oficial de um ato, de uma frase, escrito pela secretaria dos conselhos superiores da UFPR.
-Não é a ementa de uma disciplina.
+Não é a ementa de uma disciplina. «LLM» é a sigla em inglês de modelo de linguagem, o tipo de programa que está por trás dos
+assistentes de conversa.
 
 ## O que o estudo faz
 
@@ -24,11 +25,29 @@ Nesta versão, a listagem trouxe {{< var dados.atos >}} atos, {{< var populacao.
 
 ## Resumo
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Na maior parte das vezes, a ementa leva à norma. Usamos a ementa oficial de cada ato como busca e vimos em que posição o próprio ato
+aparece, lendo só os artigos, sem o cabeçalho que repete a ementa. O método de maior nota entre os medidos em todas as consultas, uma
+fusão que aprende a combinar várias buscas, põe o ato certo entre os dez primeiros em
+{{< var metodos.fusao.dispositivo.recall_10 >}} das consultas (um seria a totalidade) e em primeiro lugar em
+{{< var metodos.fusao.dispositivo.recall_1 >}}. Numa amostra, um modelo de linguagem que reordena esses dez melhora a ordem. A
+troca de busca feita no sistema em 20/12/2026 se confirma nesta tarefa. Somar duas buscas com pesos iguais não se mostrou
+melhor que usar só a de significado. O ponto fraco são os atos que apenas alteram outro. Nada disso mede perguntas de alunos.
 
 ## Conclusão
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Dá para achar a norma sabendo só do que ela trata, na maior parte das vezes, e boa parte do caminho se faz com peças simples e
+rápidas. Para comparar os métodos usamos uma nota de zero a um, a MRR@10, que é maior quanto mais alto o ato certo aparece na
+lista. A contagem de palavras mais simples fica em {{< var metodos.tfidf.dispositivo.mrr_10 >}}, e a busca por palavras do
+sistema, em {{< var metodos.bm25.dispositivo.mrr_10 >}}, um ganho comprovado. O vetor, que compara significados, fica em
+{{< var metodos.vetor_gemma300.dispositivo.mrr_10 >}}, e a configuração de hoje supera a anterior, o que confirma, nos
+conselhos e para esta tarefa, a troca de 20/12/2026. Juntar palavras e vetor com pesos iguais não acrescentou nada que se
+provasse. Juntar com pesos aprendidos supera a junção de pesos iguais e leva a {{< var metodos.fusao.dispositivo.mrr_10 >}},
+ainda em centésimos de segundo por consulta. O reordenamento por um modelo de linguagem melhora ainda mais a ordem, na amostra
+em que foi medido ({{< var comparacoes.H5.dispositivo.diferenca >}} com o Sonnet, da Anthropic, e
+{{< var comparacoes.H6.dispositivo.diferenca >}} com um modelo local, que roda no próprio computador, sobre a fusão
+aprendida), e é a peça mais cara: {{< var custos.segundos_por_consulta.llm_sonnet >}} segundos por consulta num serviço de
+assinatura, ou {{< var custos.segundos_por_consulta.llm_local >}} segundos numa placa de notebook. Reordenar não resolve o ato
+que a busca deixou fora da lista, e é aí que ficam muitos dos atos que só alteram outro.
 
 ## Por onde seguir
 

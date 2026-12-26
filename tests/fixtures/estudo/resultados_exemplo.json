@@ -21,7 +21,7 @@
     },
     "divisao": [
       {"tamanho": 300, "sobreposicao": 0, "condicao": "dispositivo", "trechos": 12000,
-       "sha256_trechos": "3333333333333333333333333333333333333333333333333333333333333333", "fora_dos_trechos": 0.02},
+       "sha256_trechos": "3333333333333333333333333333333333333333333333333333333333333333", "fora_dos_trechos": 0.02, "fora_com_descarte": 0.05},
       {"tamanho": 800, "sobreposicao": 150, "condicao": "dispositivo", "trechos": 6000,
        "sha256_trechos": "4444444444444444444444444444444444444444444444444444444444444444"}
     ]

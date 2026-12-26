@@ -4,83 +4,192 @@ title: "Resultados"
 
 ## Como ler
 
-A métrica principal é a **MRR@10**: vale um quando o ato certo é o primeiro, metade quando é o segundo, e assim por diante,
-até a décima posição. **Recall@1** e **Recall@10** dizem em que parte das consultas o ato certo aparece em primeiro, ou
-entre os dez. Entre parênteses vai o intervalo de 95%. Os vereditos estão explicados em [método](metodo.qmd).
+Cada consulta é a ementa de um ato, e a busca devolve uma lista de atos, do mais provável ao menos provável. Três números
+resumem se o ato certo ficou no alto da lista:
+
+- **MRR@10**, a métrica principal: vale um quando o ato certo é o primeiro, metade quando é o segundo, um terço quando é o
+  terceiro, e assim por diante, até a décima posição. Fora das dez primeiras vale zero. O número da tabela é a média das
+  consultas: quanto mais perto de um, mais alto o ato certo costuma aparecer.
+- **Recall@1:** a parte das consultas em que o ato certo é o primeiro da lista.
+- **Recall@10:** a parte das consultas em que ele está entre os dez primeiros.
+
+O **intervalo de 95%** diz quanto o número poderia variar se as consultas fossem outras, do mesmo tipo. Ele sai de uma
+reamostragem: o computador sorteia de novo as mesmas consultas, com repetição, dez mil vezes, refaz a média em cada sorteio
+e guarda a faixa em que caem 95% delas. Na comparação de dois métodos, o que se sorteia é a diferença entre eles, consulta a
+consulta. Se a faixa da diferença não encosta no zero, o ganho (ou a perda) é «comprovado». Se inclui o zero, a página diz
+«sem diferença provada», o que não quer dizer que os dois são iguais. Os vereditos estão explicados em [método](metodo.qmd).
 
 ## A escada de métodos
 
 {{< include _gerado/figura_escada.md >}}
 
+A figura põe os métodos do maior para o menor, com o intervalo de cada um. Todos ficam muito acima do sorteio ao acaso, e a
+busca por palavras mais simples, o `tfidf`, é a de menor número entre os métodos de verdade. As duas barras do reordenamento
+vêm de uma amostra das consultas, e não se comparam com as outras a olho: a comparação justa está nas hipóteses H5 e H6.
+
 {{< include _gerado/metodos.md >}}
 
 {{< include _gerado/entradas_da_fusao.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Na condição principal, `dispositivo`, em que o documento é só o texto dos artigos, a MRR@10 vai de
+{{< var metodos.tfidf.dispositivo.mrr_10 >}} no `tfidf` a {{< var metodos.fusao.dispositivo.mrr_10 >}} na fusão aprendida.
+Com a fusão aprendida, o ato certo é o primeiro da lista em {{< var metodos.fusao.dispositivo.recall_1 >}} das consultas e
+está entre os dez primeiros em {{< var metodos.fusao.dispositivo.recall_10 >}} delas (um seria a totalidade). A distância
+entre os dois números é o espaço em que um reordenamento pode ajudar: são consultas em que a busca achou o ato e o pôs abaixo
+de outro.
+
+A tabela traz também as outras duas condições do documento, que são o assunto da seção do vazamento. Os dois
+reordenamentos são medidos só na amostra, e a entrada deles, a `fusao`, em todas as consultas de teste: as linhas não se
+subtraem.
 
 ## As hipóteses
 
 {{< include _gerado/comparacoes.md >}}
 
+Cada linha compara dois métodos nas mesmas consultas. Seis das sete hipóteses se confirmaram na condição principal. A que não
+se confirmou é a H3: a fusão simples não se mostrou melhor que o vetor sozinho. As explicações abaixo são leituras do que
+pode ter causado cada resultado. O que o estudo mediu é a diferença, não a causa.
+
 ### H1: a busca por palavras do sistema supera o ponto de partida?
 
 {{< include _gerado/hipotese_h1.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Sim. Os dois métodos contam palavras em comum entre a ementa e o ato, mas o `tfidf` olha o ato inteiro de uma vez, e o `bm25`
+olha trechos curtos e fica com o melhor deles. Numa norma longa, o artigo que trata do assunto se perde no meio dos outros
+quando tudo é somado, e aparece quando é lido sozinho. O `bm25` também dá menos peso à palavra que se repete muito. As duas
+coisas mudam juntas aqui, e o estudo não separa quanto vem de cada uma.
 
 ### H2: o vetor de hoje supera o anterior?
 
 {{< include _gerado/hipotese_h2.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Sim, nas duas condições. Um vetor é uma lista de números que um modelo calcula para cada texto, de modo que textos de sentido
+parecido fiquem próximos, mesmo com palavras diferentes. O que se compara são duas configurações inteiras: mudam o modelo, o
+tamanho do trecho, a sobreposição e o texto que vai na frente de cada trecho. Por isso o ganho é da troca como ela foi feita,
+e não do modelo sozinho. A seção sobre [a troca de busca](#a-troca-de-busca-de-20122026) continua a leitura.
 
 ### H3: fundir palavras e vetor supera o melhor dos dois?
 
 {{< include _gerado/hipotese_h3.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Não se provou. A fusão simples dá a cada ato uma nota que só depende da posição dele nas duas listas, a da busca por palavras e
+a do vetor, com o mesmo peso para as duas, sem saber qual delas merece mais confiança.
+Quando a busca por palavras erra e o vetor acerta, ela puxa o ato certo para baixo; quando é o contrário, puxa para cima. Aqui
+as duas coisas parecem se compensar.
+
+Na metade de desenvolvimento, que serve para as escolhas, a fusão simples tinha nota um pouco maior que a do vetor
+({{< var escolhas.mrr_10_dev.rrf >}} contra {{< var escolhas.mrr_10_dev.vetor_gemma300 >}}). No teste, a vantagem não
+apareceu. É para isso que existe uma metade guardada: uma diferença pequena, vista só onde se escolhe, pode ser acaso.
 
 ### H4: a fusão aprendida supera a fusão simples?
 
 {{< include _gerado/hipotese_h4.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Sim. Em vez de um peso igual para todos, a fusão aprendida é um modelo estatístico que viu, na metade de desenvolvimento, quais
+sinais costumam acompanhar o ato certo. Ela recebe mais listas que a fusão simples e ainda dados do par: o tamanho do ato, se
+ele é do conselho que a ementa cita, se cita a mesma norma. Entre os sinais, o que mais pesa é a pontuação do vetor de hoje,
+pela importância gravada em `reports/resultados.json`. O ganho é do conjunto: o estudo não mediu quanto vem de aprender os
+pesos e quanto vem de ter mais listas e mais sinais.
 
 ### H5: o Sonnet melhora a ordem?
 
 {{< include _gerado/hipotese_h5.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Sim, na amostra de {{< var comparacoes.H5.dispositivo.n >}} consultas. O Sonnet é um modelo de linguagem: ele recebe a ementa
+e o começo do texto dos dez atos que a fusão aprendida pôs na frente, e devolve os dez em outra ordem. Os métodos anteriores
+dão uma nota a cada ato em separado. O modelo de linguagem lê os dez lado a lado, o que provavelmente o ajuda a perceber
+detalhes que separam atos parecidos, como o ano, o curso ou o setor.
+
+Ele só muda a ordem dos dez, e por isso o Recall@10 da amostra é o mesmo antes e depois
+({{< var metodos.llm_sonnet.dispositivo.recall_10 >}}). Esse número é também o teto da MRR@10 de quem reordena: nenhum
+modelo põe em primeiro um ato que não recebeu. O Sonnet chegou a {{< var metodos.llm_sonnet.dispositivo.mrr_10 >}}.
 
 ### H6: o modelo local melhora a ordem?
 
 {{< include _gerado/hipotese_h6.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Sim, nas mesmas consultas, com o mesmo pedido e os mesmos dez atos. O motivo provável é o da H5: ele também lê os dez lado a
+lado. O modelo local (`gemma4:e4b`) roda num computador comum com placa de vídeo, sem serviço de fora. Em
+{{< var llm.local.falhas >}} das {{< var llm.local.n >}} consultas ele não respondeu no formato pedido. Pela regra do
+protocolo, essa consulta fica com a ordem que o modelo recebeu e continua na conta. No Sonnet, as falhas de formato foram
+{{< var llm.sonnet.falhas >}}.
 
 ### H7: o Sonnet ordena melhor que o modelo local?
 
 {{< include _gerado/hipotese_h7.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Pelo critério do protocolo o ganho é comprovado, mas ele é pequeno, e o intervalo quase encosta no zero: começa em
+{{< var comparacoes.H7.dispositivo.inferior >}}. Das hipóteses confirmadas, é a mais frágil, e a que menos resistiria a um
+critério mais duro, como dizem as [limitações](limitacoes.qmd).
+
+Uma explicação provável é a capacidade de cada modelo: o local foi feito para caber num computador comum, e o Sonnet roda em
+servidores. Entre os dois mudam também o serviço e os parâmetros, e o estudo não separa uma coisa da outra.
+
+Na prática, o modelo local alcança a maior parte do ganho: a diferença sobre a fusão aprendida é de
+{{< var comparacoes.H6.dispositivo.diferenca >}} com ele e de {{< var comparacoes.H5.dispositivo.diferenca >}} com o Sonnet.
+Ele não pede serviço pago, mas leva {{< var custos.segundos_por_consulta.llm_local >}} segundos por consulta na placa usada,
+contra {{< var custos.segundos_por_consulta.llm_sonnet >}} segundos do Sonnet.
 
 ## O reordenamento consulta por consulta
 
 {{< include _gerado/contra_a_entrada.md >}}
 
+Os dois modelos melhoram quase o mesmo número de consultas, {{< var llm.sonnet.contra_a_entrada.melhora >}} com o Sonnet e
+{{< var llm.local.contra_a_entrada.melhora >}} com o modelo local. O que os separa é o estrago: o Sonnet piora
+{{< var llm.sonnet.contra_a_entrada.piora >}}, e o modelo local, {{< var llm.local.contra_a_entrada.piora >}}. Na maior
+parte das consultas nada muda: na maioria delas porque o ato certo já era o primeiro, e em boa parte das outras porque ele não
+estava entre os dez, e reordenar não o traz.
+
 ## A troca de busca de 20/12/2026
+
+Em 20/12/2026, a busca do sistema trocou de vetor: saiu o `vetor_e5_800`, com trechos de até 800 caracteres, e entrou o
+`vetor_gemma300`, com trechos de até 300. A H2 pergunta se essa troca se confirma nos atos dos conselhos.
 
 {{< include _gerado/figura_troca.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+O vetor de hoje fica acima do anterior nos dois pares de barras. Só com os artigos, a diferença de MRR@10 é de
+{{< var comparacoes.H2.dispositivo.diferenca >}} (de {{< var comparacoes.H2.dispositivo.inferior >}} a
+{{< var comparacoes.H2.dispositivo.superior >}}). Com o texto inteiro, que é o que o sistema no ar indexa, ela é de
+{{< var comparacoes.H2.inteiro.diferenca >}} (de {{< var comparacoes.H2.inteiro.inferior >}} a
+{{< var comparacoes.H2.inteiro.superior >}}). Nos dois casos o ganho é comprovado. Uma explicação provável para a diferença
+maior no texto inteiro é o tamanho do trecho: no trecho curto, a cópia da ementa que está no cabeçalho fica quase sozinha, e
+no trecho longo ela se mistura com o que vem depois.
+
+**O que isso confirma.** Nesta tarefa, achar o ato a partir da ementa oficial, a troca foi para melhor, com o texto que o
+sistema indexa e também sem a ajuda do cabeçalho.
+
+**O que isso não confirma.** O estudo não mede perguntas de alunos, nem os documentos do curso, que o sistema também guarda.
+Também não diz se o ganho vem do modelo novo ou do trecho menor. E a decisão é anterior ao estudo: ele a confere depois, e
+não foi o motivo dela.
 
 ## O vazamento: quanto o cabeçalho ajuda
 
+O cabeçalho do PDF muitas vezes repete a ementa. Como a consulta é a própria ementa, deixar o cabeçalho no documento é como
+deixar a resposta escrita na folha da prova. A isso se chama vazamento.
+
 {{< include _gerado/figura_vazamento.md >}}
+
+Todos os métodos parecem melhores com o texto inteiro, e uns parecem muito mais que outros. A ordem entre eles também muda: com
+o texto inteiro, a barra do `bm25` fica acima da do vetor de hoje; só com os artigos, fica abaixo. Isso é leitura da figura: o
+estudo não testou a diferença entre esses dois.
 
 {{< include _gerado/vazamento.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+O `bm25` é o que mais ganha com o cabeçalho: {{< var vazamento.bm25.dispositivo.inteiro.diferenca >}} de MRR@10, de
+{{< var metodos.bm25.dispositivo.mrr_10 >}} para {{< var metodos.bm25.inteiro.mrr_10 >}}. Faz sentido, porque ele procura as
+mesmas palavras, e a cópia da ementa tem todas. O vetor de hoje ganha
+{{< var vazamento.vetor_gemma300.dispositivo.inteiro.diferenca >}}; o `tfidf`,
+{{< var vazamento.tfidf.dispositivo.inteiro.diferenca >}}; e o vetor anterior,
+{{< var vazamento.vetor_e5_800.dispositivo.inteiro.diferenca >}}, com um intervalo que quase encosta no zero.
+
+A cópia da ementa que às vezes está nos próprios artigos pesa pouco. Sem ela, o `bm25` vai de
+{{< var metodos.bm25.dispositivo.mrr_10 >}} para {{< var metodos.bm25.dispositivo_sem_ementa.mrr_10 >}}: nele, quase todo o
+vazamento está no cabeçalho.
+
+**O que isso ensina a quem avalia uma busca.** Antes de medir, vale conferir se a pergunta está copiada no documento. Se
+estiver, o número sai alto, e a comparação entre métodos pode apontar para o lado errado, porque favorece quem procura palavras
+iguais. No sistema de verdade o cabeçalho deve ficar: ele ajuda quem procura com as palavras da ementa. O erro seria tomar o
+número medido com ele como a qualidade da busca para outras perguntas.
 
 ## Cortes
 
@@ -88,22 +197,85 @@ Os cortes são exploratórios: descrevem, e não comprovam que um método é mai
 
 {{< include _gerado/figura_cortes.md >}}
 
+A figura separa as consultas por conselho, década, primeiro verbo da ementa e uso de reconhecimento de caracteres (OCR). A
+diferença que mais salta aos olhos é a do verbo.
+
 {{< include _gerado/cortes.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+- **Verbo:** as ementas que começam por «altera» são as mais difíceis para os três métodos. A MRR@10 da `fusao` nelas é
+  {{< var cortes.verbo.altera.fusao >}}, e nas que começam por «aprova», {{< var cortes.verbo.aprova.fusao >}}. A próxima
+  seção traz uma leitura do porquê.
+- **Conselho:** o CEPE tem os números mais baixos entre os três conselhos com muitas consultas
+  ({{< var cortes.conselho.CEPE.fusao >}} na `fusao`, contra {{< var cortes.conselho.COUN.fusao >}} no COUN). Parte disso pode
+  ser o tipo de ato: a parcela de ementas que começam por «altera» é maior no CEPE, que também repete atos parecidos, como os
+  calendários de cada ano.
+- **Década:** de 1990 em diante, os números sobem a cada década. As de 1980 e de 1990 têm muito
+  poucas consultas, como mostra a tabela, e o número delas diz pouco.
+- **OCR:** os atos com página lida por OCR ficam um pouco abaixo dos outros, em só {{< var cortes.ocr.com.n >}} consultas.
+
+Em alguns grupos pequenos, como as ementas que começam por «homologa», o número do `bm25` é maior que o da `fusao`. Ninguém
+testou essa diferença, e com tão poucas consultas ela pode ser acaso.
 
 ## Onde a busca erra
 
-A ESCREVER DEPOIS DOS RESULTADOS
+Esta seção também é exploratória. Ela vem da leitura das consultas de teste em que a fusão aprendida não pôs o ato certo em
+primeiro lugar. São cinco padrões, com um exemplo de cada. As listas estão em `reports/rankings/`, que `python -m estudo tudo`
+gera.
+
+1. **A ementa só diz que altera outra resolução.** Ela descreve a norma alterada, e os artigos trazem só o pedaço que mudou. A
+   [Resolução nº 52/22-CEPE](https://soc.ufpr.br/wp-content/uploads/2022/09/Res.-52-22-CEPE-alteracao-art.-43-da-Res.-32-17-CEPE-Revogada-pela-Res.-05-26-CEPE-1.pdf)
+   «altera a Resolução nº 32/17-CEPE que estabelece normas gerais únicas para os cursos de pós-graduação stricto sensu», mas os
+   artigos dela falam da defesa a distância e não repetem nem o número da norma alterada nem o assunto dela. Ela fica fora dos
+   dez primeiros, e na frente aparece uma norma sobre acordos de cotutela na pós-graduação. É o padrão mais comum entre os atos
+   que ficam fora dos dez.
+2. **O mesmo ato se repete todo ano.** Calendários, quadros de vagas e relatórios têm ementas quase iguais, a não ser pelo ano. A
+   [Resolução nº 14/25-CEPE](https://soc.ufpr.br/wp-content/uploads/2025/06/RESOLUCAO-No-14-25-CEPE.pdf) homologa o relatório
+   das vagas remanescentes para 2026, e a busca põe em primeiro a que homologa o de 2027. O ato certo está entre os dez, e o que
+   falta é dar atenção ao ano.
+3. **Os artigos são uma tabela.** A
+   [Resolução nº 03/21-CEPE](https://soc.ufpr.br/wp-content/uploads/2021/03/RESOLUÇÃO-Nº-03-21-CEPE-1.pdf) estabelece as
+   disciplinas do Departamento de Análises Clínicas. Tirado o cabeçalho, sobra uma lista de códigos, nomes de disciplinas e
+   cargas horárias, sem a frase que diz do que se trata. A busca põe na frente a resolução do mesmo tipo de outro departamento, o
+   de Anatomia.
+4. **A norma é longa e a ementa é geral.** A
+   [Resolução nº 37/97-CEPE](https://soc.ufpr.br/wp-content/uploads/2016/07/Res-37-97-CEPE-atividades-academicas-alterada-pela-Res.-10-19-42-22-e-43-22-CEPE.pdf)
+   aprova as «normas básicas de controle e registro da atividade acadêmica dos cursos de graduação». É uma das mais longas do
+   retrato, e cada artigo trata de um ponto: vagas, matrícula, frequência, avaliação. Nenhum trecho sozinho se parece com a
+   ementa, e a busca a deixa fora dos dez primeiros.
+5. **O arquivo da listagem é de outro ato.** No item da
+   [Resolução nº 01/06-COPLAD](https://soc.ufpr.br/wp-content/uploads/2016/07/resolucao_coplad_28032006-137.pdf), sobre a
+   distribuição de vagas docentes, o PDF que a fonte oferecia no dia da coleta é o da Resolução nº 01/06-CEPE, sobre matrícula em
+   línguas instrumentais. Nenhuma busca acerta uma consulta assim: o erro está no dado. Este é um caso isolado que a leitura
+   encontrou, e o estudo não procurou outros de forma sistemática.
+
+Os modelos de linguagem ajudam onde o ato certo já está entre os dez, como no segundo padrão: nas respostas gravadas, quando a
+entrada trazia o ato certo fora do primeiro lugar, os dois o puseram em primeiro na maioria das vezes. Quando o Sonnet não o
+pôs em primeiro, o que ficou na frente foi, na maior parte das vezes, um ato de ementa parecida. Nos outros padrões, o ato
+certo muitas vezes nem chega aos dez, e reordenar não ajuda.
 
 ## Quanto custa
 
 {{< include _gerado/figura_custo.md >}}
 
+A figura põe o tempo por consulta na horizontal, em escala logarítmica (cada marca vale dez vezes a anterior), e a MRR@10 na
+vertical. Os métodos se separam em dois grupos: os de busca e de fusão, que respondem em centésimos de segundo ou menos, e os
+que chamam um modelo de linguagem, que levam segundos. Os pontos do reordenamento vêm da amostra, e a altura deles não se
+subtrai da dos outros.
+
 {{< include _gerado/custos.md >}}
 
-A ESCREVER DEPOIS DOS RESULTADOS
+- **Os tempos são uma ordem de grandeza.** Eles vêm de máquinas diferentes: os da busca por palavras e das fusões, de quem roda
+  a análise; os dos vetores, da placa de vídeo que os calculou; os do reordenamento, do serviço de cada modelo.
+- **O tempo de um método composto soma o das entradas dele.** O da `fusao` inclui o de todas as buscas de que ela parte, e o
+  dos reordenamentos inclui o da `fusao`.
+- **O valor em dólares do Sonnet não foi cobrado.** É o preço equivalente que o programa informa,
+  US$ {{< var custos.llm.sonnet.custo_usd >}} pela amostra inteira. O uso saiu de uma assinatura.
+- **Os tokens de saída dos dois modelos não se comparam.** Token é o pedaço de palavra que um modelo lê ou escreve. No Sonnet,
+  a saída inclui o raciocínio, que o serviço informa à parte; no modelo local, a ficha da rodada não separa um do outro.
+
+A leitura do custo contra o ganho está nas [limitações](limitacoes.qmd#custos).
 
 ## Conclusão
 
-A conclusão está na [primeira página](index.qmd).
+A conclusão está na [primeira página](index.qmd), e o que os resultados recomendam ao projeto, em
+[próximos passos](limitacoes.qmd#próximos-passos).

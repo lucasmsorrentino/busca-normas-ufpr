@@ -1,1 +1,12 @@
-{"escrito_para": null}
+{
+  "escrito_para": {
+    "H1/dispositivo": "ganho comprovado",
+    "H2/dispositivo": "ganho comprovado",
+    "H2/inteiro": "ganho comprovado",
+    "H3/dispositivo": "sem diferença provada",
+    "H4/dispositivo": "ganho comprovado",
+    "H5/dispositivo": "ganho comprovado",
+    "H6/dispositivo": "ganho comprovado",
+    "H7/dispositivo": "ganho comprovado"
+  }
+}
