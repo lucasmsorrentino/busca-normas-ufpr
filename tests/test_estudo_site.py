@@ -364,6 +364,86 @@ def test_sem_o_dicionario_a_pagina_diz_que_ele_falta(projeto):
     assert gerado("dados_leiame.md") == "O dicionário das variáveis ainda não foi gerado.\n"
 
 
+# -- de que rankings a fusão partiu --------------------------------------------------------------------------------
+FUSAO_NAO_MEDIDA = "A fusão aprendida não foi medida nesta execução.\n"
+
+
+def partiu_de(rankings: str) -> str:
+    return f"Nesta execução, a fusão aprendida partiu destes rankings: {rankings}.\n"
+
+
+def test_as_entradas_da_fusao_sao_os_rankings_dos_resultados_de_exemplo(projeto):
+    assert site() == 0
+    assert gerado("entradas_da_fusao.md") == partiu_de("`bm25` e `vetor_gemma300`")
+
+
+@pytest.mark.parametrize("colunas, rankings", [
+    (["rpos_tfidf"], "`tfidf`"),
+    (["rpos_bm25", "rpos_tfidf"], "`tfidf` e `bm25`"),
+    (["rpos_vetor_e5_800", "rpos_vetor_gemma300", "rpos_bm25", "rpos_tfidf"],
+     "`tfidf`, `bm25`, `vetor_e5_800` e `vetor_gemma300`"),
+    # Coluna de outra medida, sem a `rpos_` do mesmo ranking, não faz dele uma entrada.
+    (["pont_tfidf", "rpos_bm25", "fora_rrf", "conselho_bate"], "`bm25`"),
+])
+def test_so_entra_na_frase_o_ranking_que_tem_a_coluna_da_posicao_na_ordem_da_tabela(projeto, colunas, rankings):
+    resultados = exemplo()
+    resultados["fusao"]["importancia"] = dict.fromkeys(colunas, 0.01)
+    gravar_resultados(resultados)
+    assert site() == 0
+    assert gerado("entradas_da_fusao.md") == partiu_de(rankings)
+
+
+def test_sem_a_fusao_medida_o_fragmento_diz_isso_e_o_comando_termina(projeto):
+    resultados = exemplo()
+    resultados["fusao"] = {}
+    del resultados["metodos"]["fusao"]
+    resultados["comparacoes"] = [c for c in resultados["comparacoes"] if "fusao" not in (c["a"], c["b"])]
+    resultados["nao_medidos"] += [
+        {"o_que": o_que, "motivo": "a fusão foi cortada"} for o_que in ("fusao", "H4", "H5", "H6")]
+    gravar_resultados(resultados)
+    assert site() == 0
+    assert gerado("entradas_da_fusao.md") == FUSAO_NAO_MEDIDA
+
+
+def test_o_comando_so_le_os_resultados(projeto):
+    antes = Path("reports/resultados.json").read_bytes()
+    assert site() == 0
+    assert Path("reports/resultados.json").read_bytes() == antes
+
+
+# -- o estudo em andamento -----------------------------------------------------------------------------------------
+ANDAMENTO = ("Este estudo está em andamento: parte dos textos e das medidas ainda não entrou. "
+             "Os métodos sem medida estão listados no [método](metodo.qmd).\n")
+
+
+def tirar_as_marcas() -> None:
+    for caminho in Path("docs").glob("*.qmd"):
+        gravar(caminho, caminho.read_text(encoding="utf-8").replace(MARCA, "Texto escrito."))
+
+
+@pytest.mark.parametrize("nome", ["index", "resultados", "nova"])
+def test_uma_pagina_com_a_marca_basta_para_o_estudo_estar_em_andamento(projeto, nome):
+    tirar_as_marcas()
+    gravar(Path(f"docs/{nome}.qmd"), f"# Título\n\n{MARCA}\n")
+    assert site() == 0
+    assert gerado("andamento.md") == ANDAMENTO
+
+
+def test_sem_pagina_com_a_marca_a_frase_do_andamento_some(projeto):
+    assert site() == 0
+    tirar_as_marcas()
+    assert site() == 0
+    assert gerado("andamento.md") == ""
+
+
+@pytest.mark.parametrize("caminho", ["docs/protocolo.md", "docs/pesquisa/nota.qmd"])
+def test_a_marca_fora_das_paginas_do_site_nao_conta(projeto, caminho):
+    tirar_as_marcas()
+    gravar(Path(caminho), f"{MARCA}\n")
+    assert site() == 0
+    assert gerado("andamento.md") == ""
+
+
 # -- o que para o comando ------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("conteudo, aviso", [
     (None, "não achei"),
@@ -598,6 +678,16 @@ def test_sem_interpretacao_o_que_depende_do_resultado_esta_marcado(nome):
         assert f"\n{MARCA}\n" in pagina(nome)
 
 
+def test_a_pagina_de_resultados_diz_de_onde_a_fusao_partiu_logo_depois_da_tabela_dos_metodos():
+    assert ("{{< include _gerado/metodos.md >}}\n\n{{< include _gerado/entradas_da_fusao.md >}}\n"
+            in pagina("resultados"))
+
+
+def test_a_pagina_inicial_diz_o_andamento_antes_da_pergunta():
+    abertura = pagina("index").split("\n## A pergunta\n")[0]
+    assert inclusoes(abertura) == ["_gerado/andamento.md"]
+
+
 def test_a_pagina_de_metodo_aponta_para_o_protocolo():
     assert "](protocolo.md)" in pagina("metodo")
 
@@ -660,6 +750,9 @@ def test_o_site_rende_com_os_resultados_de_exemplo(projeto):
     imagens = [src for src in re.findall(r'<img[^>]+src="([^"]+)"', resultados) if "_gerado" in src]
     assert len(imagens) == 5
     assert [src for src in imagens if not (saida / src).is_file()] == []
+    assert "Nesta execução, a fusão aprendida partiu destes rankings:" in resultados
+    inicial = (saida / "index.html").read_text(encoding="utf-8")
+    assert "Este estudo está em andamento" in inicial
 
 
 # -- o bloco do README --------------------------------------------------------------------------------------------

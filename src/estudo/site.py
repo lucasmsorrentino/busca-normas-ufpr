@@ -12,7 +12,11 @@ O que ele grava, além de rodar `quarto render docs` (menos com `--sem-render`):
 - `docs/_gerado/`, refeita do zero: as tabelas (`metodos`, `comparacoes`, `vazamento`, `cortes`, `custos`,
   `populacao` e `nao_medidos`), a frase de cada hipótese (`hipotese_h1` a `hipotese_h7`, e todas em `hipoteses`), o
   dicionário de `data/LEIAME.md` (`dados_leiame`), um fragmento por figura (`figura_escada` e as demais) e, em
-  `figuras/`, a cópia das figuras e das descrições que estão na pasta `figuras` ao lado dos resultados.
+  `figuras/`, a cópia das figuras e das descrições que estão na pasta `figuras` ao lado dos resultados. Vão também:
+  - `entradas_da_fusao`: de que rankings a fusão aprendida partiu (os que têm coluna `rpos_<nome>` na chave `fusao` dos
+    resultados), ou que ela não foi medida;
+  - `andamento`: o aviso de que o estudo está em andamento, enquanto algum `.qmd` de `docs/` (não o das subpastas)
+    tiver o texto «A ESCREVER DEPOIS DOS RESULTADOS». Sem nenhum, o fragmento sai vazio.
 
 O veredito de cada comparação sai do intervalo de 95% da diferença: todo acima de zero é «ganho comprovado», todo abaixo
 é «perda comprovada», e o que contém o zero, ou encosta nele, é «sem diferença provada».
@@ -81,6 +85,11 @@ NUMERO_DIGITADO = re.compile(r"\d+(?:[.,]\d+)+(?:\s*%)?|\d+\s*%")
 ATALHO_PREENCHIDO = re.compile(r"\{\{<\s*(?:var|include)\s.*?>\}\}")
 # O pedido de uma variável. Com três chaves o Quarto mostra o código sem trocar, e por isso não é pedido.
 PEDIDO_DE_VARIAVEL = re.compile(r"(?<!\{)\{\{<\s*var\s+([^\s>]+)\s*>\}\}")
+
+# O texto que uma página traz onde ainda falta escrever.
+MARCA_DO_QUE_FALTA = "A ESCREVER DEPOIS DOS RESULTADOS"
+FRASE_DO_ANDAMENTO = ("Este estudo está em andamento: parte dos textos e das medidas ainda não entrou. "
+                      "Os métodos sem medida estão listados no [método](metodo.qmd).")
 
 MARCA_DE_INICIO = "<!-- resultados:inicio -->"
 MARCA_DE_FIM = "<!-- resultados:fim -->"
@@ -353,6 +362,25 @@ def _conferir_vereditos(resultados: dict) -> None:
         raise ErroDoSite("\n".join([f"os vereditos não são os de {caminho}: reveja a interpretação", *mudaram]))
 
 
+# -- o que ainda vai mudar -------------------------------------------------------------------------------------------
+def _entradas_da_fusao(resultados: dict) -> str:
+    """A frase dos rankings de que a fusão aprendida partiu: os que têm uma coluna `rpos_<nome>` na importância."""
+    colunas = resultados["fusao"].get("importancia", {})
+    rankings = sorted((c.removeprefix("rpos_") for c in colunas if c.startswith("rpos_")),
+                      key=_ordem(METODOS))
+    if not rankings:
+        return "A fusão aprendida não foi medida nesta execução.\n"
+    *antes, ultimo = map(_metodo, rankings)
+    lista = f"{', '.join(antes)} e {ultimo}" if antes else ultimo
+    return f"Nesta execução, a fusão aprendida partiu destes rankings: {lista}.\n"
+
+
+def _andamento() -> str:
+    """O aviso de estudo em andamento, enquanto alguma página tiver o que falta escrever. Sem nenhuma, nada."""
+    falta = any(MARCA_DO_QUE_FALTA in pagina.read_text(encoding="utf-8-sig") for pagina in DOCS.glob("*.qmd"))
+    return f"{FRASE_DO_ANDAMENTO}\n" if falta else ""
+
+
 # -- o Markdown ------------------------------------------------------------------------------------------------------
 def _em_bloco_de_codigo(linhas: list[str]) -> list[bool]:
     """Diz, de cada linha, se ela está num bloco de código cercado. Cerca que não fecha não abre bloco."""
@@ -421,6 +449,8 @@ def _gerar(resultados: dict, figuras: Path) -> dict:
         _gravar(gerado / f"hipotese_{hipotese.lower()}.md", "\n\n".join(das_condicoes) + "\n")
     _gravar(gerado / "hipoteses.md", "\n\n".join(frase for das in frases.values() for frase in das) + "\n")
     _gravar(gerado / "dados_leiame.md", _dicionario_dos_dados())
+    _gravar(gerado / "entradas_da_fusao.md", _entradas_da_fusao(resultados))
+    _gravar(gerado / "andamento.md", _andamento())
     _gravar_figuras(figuras, gerado)
     return variaveis
 

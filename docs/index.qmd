@@ -2,6 +2,8 @@
 title: "A ementa acha a norma?"
 ---
 
+{{< include _gerado/andamento.md >}}
+
 ## A pergunta
 
 Dá para achar uma resolução da UFPR sabendo só do que ela trata? Com a ementa oficial como consulta e os artigos do ato

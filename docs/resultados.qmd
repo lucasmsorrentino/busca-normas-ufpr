@@ -14,6 +14,8 @@ entre os dez. Entre parênteses vai o intervalo de 95%. Os vereditos estão expl
 
 {{< include _gerado/metodos.md >}}
 
+{{< include _gerado/entradas_da_fusao.md >}}
+
 A ESCREVER DEPOIS DOS RESULTADOS
 
 ## As hipóteses
