@@ -1,0 +1,26 @@
+{
+  "braco": "local",
+  "data": "2026-12-26T02:28:18+00:00",
+  "equipamento": "Windows 11, AMD64, 20 processadores",
+  "insumos": {
+    "atos.csv": "1eabebc344b4227edea0a0ecb023ac8e45e7dc0b84dc0177e8b361d6bb5e34c8",
+    "textos.jsonl.gz": "fb27304216c4dba739b11a66f706aa42a043b60a92445e3ee0422ec62e7397eb"
+  },
+  "metodo_de_entrada": "fusao",
+  "modelo": "gemma4:e4b",
+  "servico": {
+    "modelo": "gemma4:e4b",
+    "nome": "Ollama",
+    "seed": 2027,
+    "temperature": 0
+  },
+  "sha256_prompt": "3ba6534c307e472d7a764b019d87070991ec5cda26884fd1b4e5d88930db614e",
+  "totais": {
+    "consultas_gravadas": 300,
+    "consultas_pedidas": 300,
+    "falhas": 1,
+    "segundos": 8129.301,
+    "tokens_entrada": 594276,
+    "tokens_saida": 397258
+  }
+}
