@@ -21,7 +21,7 @@ from estudo.site import bloco_do_leiame, numeros_digitados
 
 RAIZ = Path(__file__).resolve().parents[1]
 EXEMPLO = Path(__file__).resolve().parent / "fixtures" / "estudo" / "resultados_exemplo.json"
-GERADOS = shutil.ignore_patterns("_site", "_gerado", "_variables.yml", ".quarto")
+GERADOS = shutil.ignore_patterns("_site", "_gerado", "_variables.yml", ".quarto", "figuras")
 DOCS = RAIZ / "docs"
 PAGINAS = ("index", "dados", "metodo", "resultados", "limitacoes", "reproducao", "projeto")
 MARCA = "A ESCREVER DEPOIS DOS RESULTADOS"

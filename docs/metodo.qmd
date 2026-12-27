@@ -70,7 +70,9 @@ arquivo: o Windows negou a troca do arquivo das respostas, que estava aberto par
 resposta de uma consulta, já recebida e ainda não gravada, se perdeu sem ser lida. A rodada foi retomada com o mesmo comando, e
 essa consulta foi pedida de novo: foram 301 pedidos para 300 consultas. Nada mudou entre as duas partes. O serviço não dá
 sempre a mesma resposta ao mesmo pedido, e a segunda pode ser diferente da que se perdeu. Como a primeira nunca foi vista, não
-houve escolha entre as duas. Os totais de tempo, de tokens e de custo contam as 300 respostas gravadas.
+houve escolha entre as duas. Os totais de tempo, de tokens e de custo contam as 300 respostas gravadas. A parada e o
+pedido repetido são relato de quem conduziu o estudo: a ficha publicada conta as consultas da amostra e as respostas gravadas,
+e não os pedidos feitos.
 
 **O resultado do Sonnet já era conhecido quando o modelo local rodou.** A análise do `llm_sonnet` foi calculada às 23h24 de
 25/12/2026, e a primeira chamada do `llm_local` sobre a amostra do teste foi às 23h28. O protocolo manda que o pedido e os
