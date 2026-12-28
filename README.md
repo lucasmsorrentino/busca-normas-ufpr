@@ -196,10 +196,17 @@ Lucas Martins Sorrentino. Contato: <https://github.com/lucasmsorrentino>.
 
 ### Como a IA foi usada
 
-O código, os testes e os textos foram escritos por agentes de código: modelos Claude, da Anthropic, pelo Claude Code, e o
-GLM-5.4, da Z.ai, pelo OpenCode. O trabalho segue uma esteira de especificação e teste: a regra é escrita antes, o teste
-falha antes de o código existir, e outro agente, em sessão separada, revisa cada entrega. Até 27/12/2026, sem contar a
-escrita deste README, as entregas e as revisões do estudo foram estas:
+O estudo é do autor: sai do sistema que ele desenvolve, o UFPR GraphRAG, e foi ele quem definiu o que fazer nesta entrega,
+dirigiu o trabalho e tomou as decisões de desenho: o repositório separado, os atos de efeito individual fora dos dados,
+nenhum texto fora da busca e os dois modelos do reordenamento. É dele também o método: uma esteira de especificação e teste,
+em que a regra é escrita antes, o teste falha antes de o código existir e cada entrega é revista em sessão separada. Parte
+das técnicas da esteira foi adaptada das skills públicas de Matt Pocock, citadas em «Projetos de referência». Ele aprovou o
+plano antes de o trabalho começar, autorizou cada rodada com placa de vídeo ou assinatura e conferiu o resultado: clonou este
+repositório numa pasta nova, rodou `python -m estudo tudo` e obteve os números publicados.
+
+A IA foi a ferramenta de execução, e o uso dela fica declarado aqui. Dentro dessa esteira, e sob a direção do autor, agentes
+de código redigiram o plano, o código, os testes e os textos: modelos Claude, da Anthropic, pelo Claude Code, e o GLM-5.4, da
+Z.ai, pelo OpenCode. Até 27/12/2026, sem contar a escrita deste README, as entregas e as revisões do estudo foram estas:
 
 | Modelo | Entregas que escreveu | Revisões que fez |
 |---|---|---|
@@ -213,24 +220,16 @@ Uma entrega que volta da revisão e é refeita conta de novo. Em 8 dos 69 trabal
 modelo de outra família (Claude revendo GLM, ou GLM revendo Claude). Nos outros 61, quem escreveu e quem revisou foram modelos
 Claude. No sistema maior, parte das revisões foi feita também por modelos GPT, Gemini e GLM.
 
-O plano do estudo (a especificação, com a pergunta, as hipóteses e os métodos, e a divisão em tarefas) foi escrito pelo Claude
-Fable 5.2, a partir do pedido do autor, que o aprovou antes de o trabalho começar; outra sessão do Claude Code coordena as
-entregas.
-
 **O que foi conferido.** O código do estudo tem testes, que o workflow roda a cada mudança. Os números de resultado das
 páginas e deste README não são digitados: saem de um comando, que também confere o bloco e as figuras contra os resultados.
 Em 27/12/2026, as páginas já publicadas (início, projeto, dados, método, resultados e limitações) foram conferidas por um
 modelo de outra família (GLM-5.4), afirmação por afirmação, contra os arquivos do repositório do sistema, de onde este sai:
 nenhuma afirmação estava errada; as diferenças eram tempos de execução, que mudam a cada rodada, e um caminho de arquivo que só
 vale neste repositório; e o que não tem fonte naqueles arquivos é relato de quem conduziu o estudo, mais um commit que só existe
-aqui. A página de reprodução e o protocolo não entraram nessa conferência. Este README passou por uma igual no mesmo dia, que
-achou uma frase errada nas limitações e uma imprecisa na abertura, as duas corrigidas; o que ela não pôde conferir nos
-arquivos, por qual programa cada modelo rodou, é relato de quem conduziu o estudo.
-
-**O autor** fez o pedido e decidiu o desenho, por exemplo: o repositório separado, os atos de efeito individual fora dos
-dados, nenhum texto fora da busca e os dois modelos do reordenamento. As rodadas que pedem placa de vídeo ou assinatura são
-feitas no computador dele, com aviso antes de cada uma. Ele leu o README e o aprovou para publicação em 27/12/2026, antes de
-entrarem o bloco de resultados e as figuras, que são gerados por comando.
+aqui. A página de reprodução e o protocolo não entraram nessa conferência. Este README passou por uma igual no mesmo dia, e os
+dois primeiros parágrafos desta subseção, por outra; elas acharam uma frase errada nas limitações e duas imprecisas, uma na
+abertura e uma nesta subseção, as três corrigidas; o que elas não puderam conferir nos arquivos, por qual programa cada modelo
+rodou, é relato de quem conduziu o estudo.
 
 ### Bibliotecas
 
@@ -266,5 +265,7 @@ Só a rodada dos vetores pede ainda o PyTorch (BSD-3-Clause) e o sentence-transf
 - o analisador de português do [Apache Lucene](https://lucene.apache.org/), de onde vêm a lista de palavras vazias e a
   fórmula do IDF usadas na busca por palavras;
 - o algoritmo de radicais do [Snowball](https://snowballstem.org/);
+- as [skills de Matt Pocock](https://github.com/mattpocock/skills) (licença MIT), de onde a esteira adaptou parte das
+  técnicas de planejamento, de teste e de revisão;
 - o [Tesseract](https://github.com/tesseract-ocr/tesseract), no reconhecimento de caracteres, e o
   [Quarto](https://quarto.org/), na página.
